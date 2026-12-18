@@ -22,6 +22,12 @@ First release of `@sendkora/core` and `@sendkora/prisma`.
   shared contract `runStoreContract()` at `@sendkora/core/testing`.
 - Keys masked as `[redacted]` in every error; the browser entry throws.
 
+### Known limits
+
+- Sending was tested end to end against Mailpit (HTTP and SMTP). The provider APIs (ZeptoMail,
+  Amazon SES, Emailit, Brevo, Mailgun) are built from their documentation and checked with
+  recorded requests, not yet against live accounts. Report any field a provider refuses.
+
 ### @sendkora/prisma
 
 - `prismaStore(prisma)` and the four models of `schema.prisma` (PostgreSQL, MySQL, SQLite).
