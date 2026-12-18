@@ -54,6 +54,11 @@
       "types": "./dist/providers/emailit.d.ts",
       "import": "./dist/providers/emailit.js",
       "default": "./dist/providers/emailit.js"
+    },
+    "./ses": {
+      "types": "./dist/providers/ses.d.ts",
+      "import": "./dist/providers/ses.js",
+      "default": "./dist/providers/ses.js"
     }
   },
   "files": [
@@ -75,14 +80,19 @@
     "@react-email/render": "^2.3.2",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "aws4fetch": "^1.0.20",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "peerDependencies": {
-    "@react-email/render": ">=1"
+    "@react-email/render": ">=1",
+    "aws4fetch": ">=1.0.17"
   },
   "peerDependenciesMeta": {
     "@react-email/render": {
+      "optional": true
+    },
+    "aws4fetch": {
       "optional": true
     }
   }

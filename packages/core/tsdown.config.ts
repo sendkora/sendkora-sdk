@@ -9,5 +9,6 @@ export default defineConfig({
     "src/providers/test.ts",
     "src/providers/zeptomail.ts",
     "src/providers/emailit.ts",
+    "src/providers/ses.ts",
   ],
 });
