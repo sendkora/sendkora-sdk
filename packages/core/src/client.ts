@@ -3,6 +3,7 @@ import { ableRoute, deliver } from "./route.ts";
 import type { Store, StoredRecipient } from "./store.ts";
 import type { EmailKind, OutboundMessage, Provider } from "./types.ts";
 import { bareAddress, redactSecrets } from "./util.ts";
+import { createWebhookHandler, type EventCallback } from "./webhooks.ts";
 
 export type Mode = "production" | "development" | "test";
 const MODES: readonly string[] = ["production", "development", "test"];
@@ -23,6 +24,8 @@ export type SendkoraOptions = {
   retryDelays?: number[];
   /** Where the log, suppressions and idempotency keys live; without it, nothing is recorded. */
   store?: Store;
+  /** Called once for each new webhook event (each event when there is no store). */
+  onEvent?: EventCallback;
   /** console by default. */
   logger?: { warn(message: string): void };
 };
@@ -277,7 +280,9 @@ export function createSendkora(options: SendkoraOptions) {
     return store.purge(new Date(Date.now() - retentionDays * 86_400_000));
   }
 
-  return { mode, send, outbox, purge, store };
+  const webhooks = { handle: createWebhookHandler(providers, store, options.onEvent) };
+
+  return { mode, send, outbox, purge, store, webhooks };
 }
 
 type Outcome = {
