@@ -59,6 +59,16 @@
       "types": "./dist/providers/ses.d.ts",
       "import": "./dist/providers/ses.js",
       "default": "./dist/providers/ses.js"
+    },
+    "./brevo": {
+      "types": "./dist/providers/brevo.d.ts",
+      "import": "./dist/providers/brevo.js",
+      "default": "./dist/providers/brevo.js"
+    },
+    "./mailgun": {
+      "types": "./dist/providers/mailgun.d.ts",
+      "import": "./dist/providers/mailgun.js",
+      "default": "./dist/providers/mailgun.js"
     }
   },
   "files": [

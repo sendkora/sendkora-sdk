@@ -10,5 +10,7 @@ export default defineConfig({
     "src/providers/zeptomail.ts",
     "src/providers/emailit.ts",
     "src/providers/ses.ts",
+    "src/providers/brevo.ts",
+    "src/providers/mailgun.ts",
   ],
 });
