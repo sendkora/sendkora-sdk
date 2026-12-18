@@ -1,7 +1,8 @@
 import { type SendError, type SendInput, toOutbound } from "./message.ts";
 import { ableRoute, deliver } from "./route.ts";
+import type { Store, StoredRecipient } from "./store.ts";
 import type { EmailKind, OutboundMessage, Provider } from "./types.ts";
-import { redactSecrets } from "./util.ts";
+import { bareAddress, redactSecrets } from "./util.ts";
 
 export type Mode = "production" | "development" | "test";
 const MODES: readonly string[] = ["production", "development", "test"];
@@ -20,6 +21,10 @@ export type SendkoraOptions = {
   routes?: Partial<Record<EmailKind, RouteConfig>>;
   /** Seconds before each new try at a provider; [1, 2, 4] by default. */
   retryDelays?: number[];
+  /** Where the log, suppressions and idempotency keys live; without it, nothing is recorded. */
+  store?: Store;
+  /** console by default. */
+  logger?: { warn(message: string): void };
 };
 
 export type SkippedRecipient = { address: string; reason: "suppressed" | "preference" };
@@ -101,6 +106,12 @@ export function createSendkora(options: SendkoraOptions) {
   }
   const secrets = [...providers.values()].flatMap((provider) => provider.secrets ?? []);
   const outbox: OutboxEntry[] = [];
+  const store = options.store;
+  const logger = options.logger ?? console;
+  if (!store && mode === "production")
+    logger.warn(
+      "Sendkora runs without a store: bounced addresses are not suppressed, idempotency keys and duplicate webhooks are not detected. Pass `store` (for example prismaStore) to keep them.",
+    );
 
   async function send(input: SendInput): Promise<SendResponse> {
     let prepared = input;
@@ -117,35 +128,164 @@ export function createSendkora(options: SendkoraOptions) {
     const read = toOutbound(prepared, crypto.randomUUID());
     if ("error" in read) return { data: null, error: read.error };
     const message = read.message;
-    const route = routes.get(message.kind) ?? { providers: [], delays: [] };
+    const { tenant } = message;
 
-    if (mode === "test") {
-      outbox.push({ ...message, route: ableRoute(providers, route.providers, message) });
-      return { data: { id: message.id, status: "sent", skipped: [] }, error: null };
+    if (store && input.idempotencyKey) {
+      const earlier = await store.findIdempotent(input.idempotencyKey, tenant);
+      // A failed first try is sent again: that is what a caller retrying with the key wants.
+      if (earlier && earlier.status !== "failed")
+        return {
+          data: {
+            id: earlier.id,
+            status: earlier.status,
+            ...(earlier.provider ? { provider: earlier.provider } : {}),
+            skipped: earlier.recipients
+              .filter((each) => each.status === "skipped")
+              .map((each) => ({ address: each.address, reason: "suppressed" as const })),
+          },
+          error: null,
+        };
     }
-    if (mode === "development")
-      return errorOf("mailpit_unavailable", 503, "Development mode is not available yet.");
 
+    const all = [
+      ...message.to.map((value) => ({ value, type: "to" as const })),
+      ...message.cc.map((value) => ({ value, type: "cc" as const })),
+      ...message.bcc.map((value) => ({ value, type: "bcc" as const })),
+    ].map((each) => ({ ...each, address: bareAddress(each.value) }));
+    const blocked = new Set(
+      store ? await store.suppressed([...new Set(all.map((each) => each.address))], tenant) : [],
+    );
+    const skipped = [
+      ...new Set(all.filter((each) => blocked.has(each.address)).map((each) => each.address)),
+    ].map((address) => ({ address, reason: "suppressed" as const }));
+    const keep = (type: "to" | "cc" | "bcc") =>
+      all
+        .filter((each) => each.type === type && !blocked.has(each.address))
+        .map((each) => each.value);
+    const outbound = { ...message, to: keep("to"), cc: keep("cc"), bcc: keep("bcc") };
+    // Nobody left in `to`: the others were copies of an email that no longer has a recipient.
+    const nobody = outbound.to.length === 0;
+
+    const route = routes.get(message.kind) ?? { providers: [], delays: [] };
+    let outcome: Outcome;
+    if (nobody) outcome = { status: "skipped", attempts: 0 };
+    else if (mode === "test") {
+      outbox.push({ ...outbound, route: ableRoute(providers, route.providers, outbound) });
+      outcome = { status: "sent", attempts: 0 };
+    } else if (mode === "development")
+      outcome = {
+        status: "failed",
+        attempts: 0,
+        error: {
+          name: "mailpit_unavailable",
+          statusCode: 503,
+          message: "Development mode is not available yet.",
+        },
+      };
+    else outcome = await transmit(outbound, route);
+
+    if (store) {
+      const recipients: StoredRecipient[] = all.map((each) => ({
+        address: each.address,
+        type: each.type,
+        status:
+          blocked.has(each.address) || nobody
+            ? "skipped"
+            : outcome.status === "failed"
+              ? "failed"
+              : "sent",
+        ...(blocked.has(each.address) ? { reason: "suppressed" } : {}),
+      }));
+      try {
+        await store.saveEmail({
+          id: message.id,
+          ...(tenant ? { tenant } : {}),
+          from: message.from,
+          subject: message.subject,
+          kind: message.kind,
+          ...(input.category ? { category: input.category } : {}),
+          tags: message.tags,
+          status: outcome.status,
+          ...(outcome.provider ? { provider: outcome.provider } : {}),
+          ...(outcome.providerMessageId ? { providerMessageId: outcome.providerMessageId } : {}),
+          attempts: outcome.attempts,
+          ...(outcome.error ? { error: outcome.error.message } : {}),
+          ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
+          createdAt: new Date(),
+          recipients,
+        });
+      } catch (error) {
+        // The email left already: failing the call would make the app send it twice.
+        logger.warn(
+          `Sendkora could not record email ${message.id}: ${redactSecrets(String(error), secrets)}`,
+        );
+      }
+    }
+
+    if (outcome.error) return { data: null, error: outcome.error };
+    return {
+      data: {
+        id: message.id,
+        status: outcome.status === "skipped" ? "skipped" : "sent",
+        ...(outcome.provider ? { provider: outcome.provider } : {}),
+        skipped,
+      },
+      error: null,
+    };
+  }
+
+  /** One email through its route, with the short in-memory retries. */
+  async function transmit(
+    message: OutboundMessage,
+    route: { providers: string[]; delays: number[] },
+  ): Promise<Outcome> {
     const delivery = await deliver(providers, route.providers, message, route.delays);
     if (delivery.ok)
       return {
-        data: { id: message.id, status: "sent", provider: delivery.provider, skipped: [] },
-        error: null,
+        status: "sent",
+        provider: delivery.provider,
+        providerMessageId: delivery.result.providerMessageId,
+        attempts: delivery.attempts,
       };
     if (delivery.reason === "no_provider")
-      return errorOf(
-        "no_provider",
-        422,
-        `No provider of the ${message.kind} route can send this email.`,
-      );
-    return errorOf(
-      "provider_error",
-      502,
-      redactSecrets(delivery.error?.message ?? "Every provider of the route failed.", secrets),
-    );
+      return {
+        status: "failed",
+        attempts: 0,
+        error: {
+          name: "no_provider",
+          statusCode: 422,
+          message: `No provider of the ${message.kind} route can send this email.`,
+        },
+      };
+    return {
+      status: "failed",
+      attempts: delivery.attempts,
+      error: {
+        name: "provider_error",
+        statusCode: 502,
+        message: redactSecrets(
+          delivery.error?.message ?? "Every provider of the route failed.",
+          secrets,
+        ),
+      },
+    };
   }
 
-  return { mode, send, outbox };
+  /** Deletes the log older than the retention period (30 days by default): call it daily. */
+  async function purge({ retentionDays = 30 }: { retentionDays?: number } = {}): Promise<number> {
+    if (!store) return 0;
+    return store.purge(new Date(Date.now() - retentionDays * 86_400_000));
+  }
+
+  return { mode, send, outbox, purge, store };
 }
+
+type Outcome = {
+  status: "sent" | "failed" | "skipped";
+  provider?: string;
+  providerMessageId?: string;
+  attempts: number;
+  error?: SendError;
+};
 
 export type Sendkora = ReturnType<typeof createSendkora>;

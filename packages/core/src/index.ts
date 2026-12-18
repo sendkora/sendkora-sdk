@@ -10,7 +10,9 @@ export {
   type SendResponse,
   type SkippedRecipient,
 } from "./client.ts";
+export { memoryStore } from "./memory.ts";
 export type { SendAttachment, SendError, SendErrorName, SendInput } from "./message.ts";
+export * from "./store.ts";
 export * from "./types.ts";
 
 export const VERSION = "0.1.0";
