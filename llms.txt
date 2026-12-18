@@ -1,0 +1,25 @@
+# Sendkora
+
+> TypeScript SDK to send email through ZeptoMail, Amazon SES, Emailit, Brevo, Mailgun or SMTP,
+> with failover between providers, signed webhooks, a log and stats in the app's own database,
+> React Email, and Mailpit in development. Resend-shaped API: `send()` returns `{ data, error }`.
+
+Server only, ESM, Node 20.19+ or Bun. One entry point per provider (`@sendkora/core/ses`…).
+`createSendkora()` throws when neither `mode` nor `NODE_ENV` is set.
+
+## Docs
+
+- [Core README](https://github.com/sendkora/sendkora-sdk/blob/main/packages/core/README.md): install, sending, modes, providers, webhooks, domains, store, security
+- [Prisma store](https://github.com/sendkora/sendkora-sdk/blob/main/packages/prisma/README.md): models, migration, stats, purge
+- [Integration guide for agents](https://github.com/sendkora/sendkora-sdk/blob/main/docs/agents/integrate.md): step by step, with the rules
+- [Moving from Resend](https://github.com/sendkora/sendkora-sdk/blob/main/docs/migration/resend.md): field and webhook mapping
+
+## Packages
+
+- `@sendkora/core`: `createSendkora`, `memoryStore`, `defineProvider`, `ProviderError`; providers at `/zeptomail`, `/ses`, `/emailit`, `/brevo`, `/mailgun`, `/smtp`, `/test`; `runStoreContract` at `/testing`
+- `@sendkora/prisma`: `prismaStore(prisma)` and `schema.prisma`
+
+## Optional
+
+- [Changelog](https://github.com/sendkora/sendkora-sdk/blob/main/CHANGELOG.md)
+- [Agent skill](https://github.com/sendkora/sendkora-sdk/blob/main/skills/sendkora/SKILL.md)

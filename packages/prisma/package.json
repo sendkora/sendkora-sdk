@@ -1,0 +1,55 @@
+{
+  "name": "@sendkora/prisma",
+  "version": "0.1.0",
+  "description": "Prisma store and schema for Sendkora: the email log, events, suppressions and stats in your own database.",
+  "keywords": [
+    "email",
+    "sendkora",
+    "prisma",
+    "orm",
+    "database",
+    "email-log",
+    "suppressions",
+    "email-analytics"
+  ],
+  "license": "MIT",
+  "author": "Aetrix Lab",
+  "homepage": "https://github.com/sendkora/sendkora-sdk/tree/main/packages/prisma#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sendkora/sendkora-sdk.git",
+    "directory": "packages/prisma"
+  },
+  "bugs": {
+    "url": "https://github.com/sendkora/sendkora-sdk/issues"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./schema.prisma": "./schema.prisma"
+  },
+  "files": [
+    "dist",
+    "schema.prisma"
+  ],
+  "scripts": {
+    "build": "tsdown src/index.ts --format esm --dts --no-fixed-extension",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@sendkora/core": "workspace:^"
+  },
+  "devDependencies": {
+    "@sendkora/core": "workspace:*"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -1,0 +1,79 @@
+// Copy these four models into your schema.prisma, then run `prisma migrate dev`.
+// The generated client must expose them as prisma.sendkoraEmail, prisma.sendkoraRecipient,
+// prisma.sendkoraEvent and prisma.sendkoraSuppression.
+// On MySQL, String is VARCHAR(191): add `@db.Text` to subject, error and reason, and
+// `@db.VarChar(512)` to dedupeKey.
+// On SQLite, Json needs Prisma >= 6.2.
+// On PostgreSQL, `@db.Timestamptz(3)` is recommended on the DateTime fields.
+
+model SendkoraEmail {
+  id                String              @id
+  tenant            String?
+  from              String
+  subject           String
+  kind              String
+  category          String?
+  tags              Json
+  status            String
+  provider          String?
+  providerMessageId String?             @map("provider_message_id")
+  attempts          Int
+  error             String?
+  idempotencyKey    String?             @map("idempotency_key")
+  createdAt         DateTime            @map("created_at")
+  recipients        SendkoraRecipient[]
+  events            SendkoraEvent[]
+
+  @@index([createdAt])
+  @@index([tenant, createdAt])
+  @@index([providerMessageId])
+  @@index([idempotencyKey])
+  @@map("sendkora_emails")
+}
+
+model SendkoraRecipient {
+  emailId      String        @map("email_id")
+  address      String
+  type         String
+  status       String
+  reason       String?
+  deliveredAt  DateTime?     @map("delivered_at")
+  openedAt     DateTime?     @map("opened_at")
+  clickedAt    DateTime?     @map("clicked_at")
+  bouncedAt    DateTime?     @map("bounced_at")
+  complainedAt DateTime?     @map("complained_at")
+  failedAt     DateTime?     @map("failed_at")
+  email        SendkoraEmail @relation(fields: [emailId], references: [id], onDelete: Cascade)
+
+  @@id([emailId, address])
+  @@index([address])
+  @@map("sendkora_recipients")
+}
+
+model SendkoraEvent {
+  dedupeKey         String         @id @map("dedupe_key")
+  emailId           String?        @map("email_id")
+  type              String
+  provider          String
+  recipient         String
+  providerMessageId String?        @map("provider_message_id")
+  tenant            String?
+  occurredAt        DateTime       @map("occurred_at")
+  reason            String?
+  email             SendkoraEmail? @relation(fields: [emailId], references: [id], onDelete: Cascade)
+
+  @@index([emailId])
+  @@index([occurredAt])
+  @@map("sendkora_events")
+}
+
+model SendkoraSuppression {
+  id        String   @id @default(cuid())
+  address   String
+  tenant    String?
+  reason    String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([address, tenant])
+  @@map("sendkora_suppressions")
+}

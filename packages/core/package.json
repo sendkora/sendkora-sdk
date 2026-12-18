@@ -1,0 +1,123 @@
+{
+  "name": "@sendkora/core",
+  "version": "0.1.0",
+  "description": "Send email from TypeScript servers through ZeptoMail, Amazon SES, Emailit, Brevo, Mailgun or SMTP, with failover, signed webhooks and Mailpit in development.",
+  "keywords": [
+    "email",
+    "transactional-email",
+    "smtp",
+    "amazon-ses",
+    "zeptomail",
+    "emailit",
+    "brevo",
+    "mailgun",
+    "mailpit",
+    "react-email",
+    "webhooks",
+    "failover"
+  ],
+  "license": "MIT",
+  "author": "Aetrix Lab",
+  "homepage": "https://github.com/sendkora/sendkora-sdk/tree/main/packages/core#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sendkora/sendkora-sdk.git",
+    "directory": "packages/core"
+  },
+  "bugs": {
+    "url": "https://github.com/sendkora/sendkora-sdk/issues"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "workerd": "./dist/index.js",
+      "worker": "./dist/index.js",
+      "edge-light": "./dist/index.js",
+      "browser": "./dist/browser.js",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./test": {
+      "types": "./dist/providers/test.d.ts",
+      "import": "./dist/providers/test.js",
+      "default": "./dist/providers/test.js"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "import": "./dist/testing.js",
+      "default": "./dist/testing.js"
+    },
+    "./zeptomail": {
+      "types": "./dist/providers/zeptomail.d.ts",
+      "import": "./dist/providers/zeptomail.js",
+      "default": "./dist/providers/zeptomail.js"
+    },
+    "./emailit": {
+      "types": "./dist/providers/emailit.d.ts",
+      "import": "./dist/providers/emailit.js",
+      "default": "./dist/providers/emailit.js"
+    },
+    "./ses": {
+      "types": "./dist/providers/ses.d.ts",
+      "import": "./dist/providers/ses.js",
+      "default": "./dist/providers/ses.js"
+    },
+    "./brevo": {
+      "types": "./dist/providers/brevo.d.ts",
+      "import": "./dist/providers/brevo.js",
+      "default": "./dist/providers/brevo.js"
+    },
+    "./mailgun": {
+      "types": "./dist/providers/mailgun.d.ts",
+      "import": "./dist/providers/mailgun.js",
+      "default": "./dist/providers/mailgun.js"
+    },
+    "./smtp": {
+      "types": "./dist/providers/smtp.d.ts",
+      "import": "./dist/providers/smtp.js",
+      "default": "./dist/providers/smtp.js"
+    }
+  },
+  "files": [
+    "dist",
+    "llms.txt",
+    "integrate.md"
+  ],
+  "scripts": {
+    "build": "tsdown --format esm --dts --no-fixed-extension && bun ../../scripts/copy-agent-docs.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@react-email/render": "^2.3.2",
+    "@types/nodemailer": "^8.0.2",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "aws4fetch": "^1.0.20",
+    "nodemailer": "^10.6.7",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "peerDependencies": {
+    "@react-email/render": ">=1",
+    "aws4fetch": ">=1.0.17",
+    "nodemailer": ">=6.9"
+  },
+  "peerDependenciesMeta": {
+    "@react-email/render": {
+      "optional": true
+    },
+    "aws4fetch": {
+      "optional": true
+    },
+    "nodemailer": {
+      "optional": true
+    }
+  }
+}

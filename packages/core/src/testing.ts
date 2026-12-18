@@ -1,0 +1,189 @@
+/*
+ * The contract every Store passes (memory, Prisma, Drizzle, an app's own): run it from a
+ * bun:test file with `runStoreContract(() => myStore())`.
+ */
+import { describe, expect, test } from "bun:test";
+import type { Store, StoredEmail } from "./store.ts";
+import type { NormalizedEvent } from "./types.ts";
+
+const day = (iso: string) => new Date(`${iso}T12:00:00.000Z`);
+
+export function email(overrides: Partial<StoredEmail> = {}): StoredEmail {
+  return {
+    id: crypto.randomUUID(),
+    from: "a@x.io",
+    subject: "Hello",
+    kind: "transactional",
+    tags: [],
+    status: "sent",
+    provider: "zeptomail",
+    providerMessageId: crypto.randomUUID(),
+    attempts: 1,
+    createdAt: day("2026-12-01"),
+    recipients: [{ address: "b@y.io", type: "to", status: "sent" }],
+    ...overrides,
+  };
+}
+
+export function event(overrides: Partial<NormalizedEvent> = {}): NormalizedEvent {
+  return {
+    type: "delivered",
+    provider: "zeptomail",
+    recipient: "b@y.io",
+    occurredAt: day("2026-12-01"),
+    dedupeKey: crypto.randomUUID(),
+    ...overrides,
+  };
+}
+
+export function runStoreContract(makeStore: () => Store) {
+  describe("Store contract", () => {
+    test("saves an email and reads it back with its timeline", async () => {
+      const store = makeStore();
+      const saved = email({ tags: [{ name: "flow", value: "signup" }], tenant: "t1" });
+      await store.saveEmail(saved);
+      await store.applyEvent(event({ emailId: saved.id }));
+      const read = await store.emails.get(saved.id);
+      expect(read?.subject).toBe("Hello");
+      expect(read?.tenant).toBe("t1");
+      expect(read?.tags).toEqual([{ name: "flow", value: "signup" }]);
+      expect(read?.recipients[0]?.status).toBe("delivered");
+      expect(read?.recipients[0]?.deliveredAt).toEqual(day("2026-12-01"));
+      expect(read?.events.map((each) => each.type)).toEqual(["delivered"]);
+      expect(await store.emails.get("missing")).toBeNull();
+    });
+
+    test("applies the same event once", async () => {
+      const store = makeStore();
+      const saved = email();
+      await store.saveEmail(saved);
+      const once = event({ emailId: saved.id, dedupeKey: "k1" });
+      expect((await store.applyEvent(once)).duplicate).toBe(false);
+      expect((await store.applyEvent(once)).duplicate).toBe(true);
+      expect((await store.emails.get(saved.id))?.events).toHaveLength(1);
+    });
+
+    test("finds the email by the provider's message id", async () => {
+      const store = makeStore();
+      const saved = email({ providerMessageId: "pm-1", tenant: "t1" });
+      await store.saveEmail(saved);
+      const applied = await store.applyEvent(
+        event({ providerMessageId: "pm-1", type: "bounced", reason: "mailbox full" }),
+      );
+      expect(applied.email?.id).toBe(saved.id);
+      expect(applied.email?.tenant).toBe("t1");
+      const recipient = (await store.emails.get(saved.id))?.recipients[0];
+      expect(recipient?.status).toBe("bounced");
+      expect(recipient?.reason).toBe("mailbox full");
+    });
+
+    test("keeps an event of an unknown email", async () => {
+      const store = makeStore();
+      expect(await store.applyEvent(event({ emailId: "nobody" }))).toEqual({
+        duplicate: false,
+        email: null,
+      });
+    });
+
+    test("scopes suppressions: without a tenant for everyone, with one for it alone", async () => {
+      const store = makeStore();
+      await store.suppress({ address: "all@y.io", reason: "complained" });
+      await store.suppress({ address: "t1@y.io", tenant: "t1", reason: "bounced" });
+      await store.suppress({ address: "t1@y.io", tenant: "t1", reason: "bounced" });
+      expect((await store.suppressed(["all@y.io", "t1@y.io", "ok@y.io"], "t1")).sort()).toEqual([
+        "all@y.io",
+        "t1@y.io",
+      ]);
+      expect(await store.suppressed(["all@y.io", "t1@y.io"], "t2")).toEqual(["all@y.io"]);
+      expect(await store.suppressed(["t1@y.io"])).toEqual([]);
+      await store.unsuppress("t1@y.io", "t1");
+      expect(await store.suppressed(["t1@y.io"], "t1")).toEqual([]);
+    });
+
+    test("finds an idempotency key within its tenant", async () => {
+      const store = makeStore();
+      const saved = email({ idempotencyKey: "order-1", tenant: "t1" });
+      await store.saveEmail(saved);
+      expect((await store.findIdempotent("order-1", "t1"))?.id).toBe(saved.id);
+      expect(await store.findIdempotent("order-1", "t2")).toBeNull();
+      expect(await store.findIdempotent("order-2", "t1")).toBeNull();
+    });
+
+    test("counts recipients by day and by tag", async () => {
+      const store = makeStore();
+      const first = email({
+        createdAt: day("2026-12-01"),
+        tags: [{ name: "flow", value: "signup" }],
+        recipients: [
+          { address: "a@y.io", type: "to", status: "sent" },
+          { address: "b@y.io", type: "cc", status: "sent" },
+          { address: "gone@y.io", type: "cc", status: "skipped", reason: "suppressed" },
+        ],
+      });
+      const second = email({ createdAt: day("2026-12-02"), category: "billing" });
+      const outside = email({ createdAt: day("2026-11-01") });
+      for (const each of [first, second, outside]) await store.saveEmail(each);
+      await store.applyEvent(event({ emailId: first.id, recipient: "a@y.io" }));
+      await store.applyEvent(event({ emailId: first.id, recipient: "a@y.io", type: "opened" }));
+      await store.applyEvent(event({ emailId: first.id, recipient: "b@y.io", type: "bounced" }));
+
+      const range = { from: day("2026-12-01"), to: day("2026-12-31") };
+      const all = await store.stats(range);
+      expect(all).toHaveLength(1);
+      expect(all[0]).toMatchObject({ key: "all", sent: 3, delivered: 1, bounced: 1, opened: 1 });
+      expect(all[0]?.deliveryRate).toBe(0.3333);
+
+      const byDay = await store.stats({ ...range, groupBy: "day" });
+      expect(byDay.map((row) => [row.key, row.sent])).toEqual([
+        ["2026-12-01", 2],
+        ["2026-12-02", 1],
+      ]);
+      const byTag = await store.stats({ ...range, groupBy: "tag" });
+      expect(byTag.map((row) => [row.key, row.sent])).toEqual([["flow:signup", 2]]);
+      const byCategory = await store.stats({ ...range, groupBy: "category" });
+      expect(byCategory.map((row) => row.key)).toEqual(["billing", "none"]);
+    });
+
+    test("lists emails, failures and a recipient's history", async () => {
+      const store = makeStore();
+      const older = email({ createdAt: day("2026-12-01") });
+      const failed = email({ createdAt: day("2026-12-02"), status: "failed", error: "rejected" });
+      const otherTenant = email({ createdAt: day("2026-12-03"), tenant: "t2" });
+      for (const each of [older, failed, otherTenant]) await store.saveEmail(each);
+      expect((await store.emails.list()).map((each) => each.id)).toEqual([
+        otherTenant.id,
+        failed.id,
+        older.id,
+      ]);
+      expect((await store.emails.list({ limit: 1 })).map((each) => each.id)).toEqual([
+        otherTenant.id,
+      ]);
+      expect((await store.emails.list({ status: "failed" })).map((each) => each.id)).toEqual([
+        failed.id,
+      ]);
+      expect((await store.emails.list({ tenant: "t2" })).map((each) => each.id)).toEqual([
+        otherTenant.id,
+      ]);
+      expect((await store.failures()).map((each) => each.id)).toEqual([failed.id]);
+
+      await store.suppress({ address: "b@y.io", reason: "bounced" });
+      const history = await store.recipient("B@Y.io");
+      expect(history.emails).toHaveLength(3);
+      expect(history.suppressions.map((each) => each.reason)).toEqual(["bounced"]);
+    });
+
+    test("purges old emails and events, never suppressions", async () => {
+      const store = makeStore();
+      const old = email({ createdAt: day("2026-10-01") });
+      const recent = email({ createdAt: day("2026-12-01") });
+      await store.saveEmail(old);
+      await store.saveEmail(recent);
+      await store.applyEvent(event({ emailId: old.id, occurredAt: day("2026-10-01") }));
+      await store.suppress({ address: "b@y.io", reason: "bounced" });
+      expect(await store.purge(day("2026-11-01"))).toBe(1);
+      expect(await store.emails.get(old.id)).toBeNull();
+      expect(await store.emails.get(recent.id)).not.toBeNull();
+      expect(await store.suppressed(["b@y.io"])).toEqual(["b@y.io"]);
+    });
+  });
+}

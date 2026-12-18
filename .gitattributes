@@ -1,0 +1,3 @@
+# LF everywhere: Biome rejects CRLF, and Windows checkouts would convert.
+* text=auto eol=lf
+*.pem text eol=lf
