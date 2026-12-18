@@ -1,0 +1,3 @@
+# Sendkora
+
+https://github.com/sendkora/sendkora-sdk

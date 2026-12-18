@@ -1,0 +1,8 @@
+node_modules
+dist
+*.db
+.env*
+.superpowers/
+packages/core/llms.txt
+packages/core/integrate.md
+.release/
