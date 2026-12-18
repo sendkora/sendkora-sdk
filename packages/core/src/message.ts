@@ -109,7 +109,22 @@ function attachment(item: SendAttachment): OutboundAttachment {
   };
 }
 
+/** JavaScript callers can pass anything: a wrong shape is a validation error, not a TypeError. */
+function list<T>(value: T[] | undefined, field: string): T[] {
+  if (value === undefined || value === null) return [];
+  return Array.isArray(value) ? value : invalid(`The \`${field}\` field must be an array.`);
+}
+
 function read(input: SendInput, id: string): OutboundMessage {
+  if (!input || typeof input !== "object")
+    invalid("The email must be an object with `from`, `to` and `subject`.");
+  if (
+    input.headers !== undefined &&
+    (typeof input.headers !== "object" || Array.isArray(input.headers))
+  )
+    invalid("The `headers` field must be an object of header names and values.");
+  const tags = list(input.tags, "tags");
+  const attachments = list(input.attachments, "attachments");
   const kind = input.kind ?? "transactional";
   if (kind !== "transactional" && kind !== "marketing")
     invalid("The `kind` field must be `transactional` or `marketing`.");
@@ -129,7 +144,7 @@ function read(input: SendInput, id: string): OutboundMessage {
 
   for (const name of Object.keys(input.headers ?? {}))
     if (!HEADER_NAME.test(name)) invalid(`Invalid header name \`${name}\`.`);
-  for (const tag of input.tags ?? [])
+  for (const tag of tags)
     if (!TAG.test(tag?.name ?? "") || !TAG.test(tag?.value ?? ""))
       invalid(
         "Tags need a `name` and a `value` made of ASCII letters, numbers, underscores or dashes (256 characters at most).",
@@ -147,8 +162,8 @@ function read(input: SendInput, id: string): OutboundMessage {
     ...(input.html ? { html: input.html } : {}),
     ...(input.text ? { text: input.text } : {}),
     headers: sanitizeHeaders(input.headers ?? {}),
-    attachments: (input.attachments ?? []).map(attachment),
-    tags: (input.tags ?? []).map(({ name, value }) => ({ name, value })),
+    attachments: attachments.map(attachment),
+    tags: tags.map(({ name, value }) => ({ name, value })),
     ...(input.tenant ? { tenant: input.tenant } : {}),
   };
 }

@@ -87,3 +87,37 @@ describe("send with a store", () => {
     expect(await store.emails.list()).toHaveLength(0);
   });
 });
+
+describe("send never throws", () => {
+  test("a store outage returns internal_error, masked", async () => {
+    const store = memoryStore();
+    const mail = createSendkora({
+      mode: "production",
+      providers: [testProvider({ apiKey: "KEY-1" })],
+      routes: { transactional: { providers: ["test"] } },
+      store: {
+        ...store,
+        suppressed: async () => {
+          throw new Error("connection refused KEY-1");
+        },
+      },
+      logger: { warn: () => {} },
+    });
+    const { data, error } = await mail.send(valid);
+    expect(data).toBeNull();
+    expect(error).toMatchObject({ name: "internal_error", statusCode: 500 });
+    expect(error?.message).not.toContain("KEY-1");
+  });
+
+  test("lists the cc left out when nobody remains in to", async () => {
+    const { provider, store, mail } = setup();
+    await store.suppress({ address: "b@y.io", reason: "bounced" });
+    const { data } = await mail.send({ ...valid, cc: "c@y.io" });
+    expect(data?.status).toBe("skipped");
+    expect(data?.skipped).toEqual([
+      { address: "b@y.io", reason: "suppressed" },
+      { address: "c@y.io", reason: "no_recipient" },
+    ]);
+    expect(provider.sent).toHaveLength(0);
+  });
+});

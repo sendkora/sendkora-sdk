@@ -100,12 +100,60 @@ describe("webhooks.handle", () => {
     expect(await store.suppressed(["x@y.io"], "t2")).toEqual([]);
   });
 
-  test("answers 500 without details when the app's callback fails", async () => {
-    const { mail } = setup(() => {
-      throw new Error("database down: postgres://user:pass@db");
+  test("answers 500 without details when the store fails", async () => {
+    const store = memoryStore();
+    const mail = createSendkora({
+      mode: "production",
+      providers: [testProvider({ webhookSecret: SECRET })],
+      store: {
+        ...store,
+        applyEvent: async () => {
+          throw new Error("database down: postgres://user:pass@db");
+        },
+      },
+      logger: { warn: () => {} },
     });
     const response = await mail.webhooks.handle(webhook(bounce("e1")));
     expect(response.status).toBe(500);
     expect(await response.text()).not.toContain("postgres");
+  });
+});
+
+describe("webhooks.handle after a failure", () => {
+  test("a suppression that failed is applied when the provider retries", async () => {
+    const store = memoryStore();
+    let failures = 1;
+    const flaky = {
+      ...store,
+      async suppress(entry: Parameters<typeof store.suppress>[0]) {
+        if (failures-- > 0) throw new Error("database down");
+        return store.suppress(entry);
+      },
+    };
+    const mail = createSendkora({
+      mode: "production",
+      providers: [testProvider({ webhookSecret: SECRET })],
+      store: flaky,
+      logger: { warn: () => {} },
+    });
+    expect((await mail.webhooks.handle(webhook(bounce("e1")))).status).toBe(500);
+    expect((await mail.webhooks.handle(webhook(bounce("e1")))).status).toBe(200);
+    expect(await store.suppressed(["x@y.io"])).toEqual(["x@y.io"]);
+  });
+
+  test("an onEvent error is logged, masked, and the webhook still answers 200", async () => {
+    const warnings: string[] = [];
+    const mail = createSendkora({
+      mode: "production",
+      providers: [testProvider({ webhookSecret: SECRET })],
+      store: memoryStore(),
+      onEvent: () => {
+        throw new Error(`app bug ${SECRET}`);
+      },
+      logger: { warn: (message) => warnings.push(message) },
+    });
+    expect((await mail.webhooks.handle(webhook(bounce("e2")))).status).toBe(200);
+    expect(warnings.some((each) => each.includes("app bug"))).toBe(true);
+    expect(warnings.join(" ")).not.toContain(SECRET);
   });
 });

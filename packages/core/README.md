@@ -72,14 +72,18 @@ bytes or base64) and `tags` (`{ name, value }`). Sendkora adds:
 | ---------------- | ----------------------------------------------------------------------- |
 | `kind`           | `"transactional"` (default) or `"marketing"`: picks the route           |
 | `category`       | The notification category, kept with the email for stats                |
-| `idempotencyKey` | The same key sends once; a retried call returns the first result        |
+| `idempotencyKey` | The same key sends once; a retried call returns the first result (1)    |
 | `tenant`         | Your customer, in a multi-tenant app: suppressions and stats per tenant |
+
+(1) Needs a store, and covers retries one after the other: a call whose first try failed sends
+again, and two calls running at the same time with the same key can both send (until the queue
+of 0.2).
 
 `send()` never throws for a failed send. It returns `{ data, error }`:
 
 - `data`: `{ id, status: "sent" | "skipped", provider?, skipped }`. `skipped` lists the
-  suppressed addresses left out; when nobody is left in `to`, the email is not sent and
-  `status` is `"skipped"`.
+  addresses left out, each with its `reason`: `suppressed`, or `no_recipient` for a cc or bcc
+  when nobody is left in `to`. Then the email is not sent and `status` is `"skipped"`.
 - `error`: `{ name, message, statusCode }`, without any secret. `name` is `validation_error`,
   `no_provider`, `provider_error`, `mailpit_unavailable`, `missing_dependency` or
   `internal_error`.
@@ -172,7 +176,9 @@ provider).
 `mail.webhooks.handle(request)` takes a standard `Request` and returns a `Response`. It finds the
 provider from the path (`/webhooks/<name>`) or `?provider=<name>`, checks the signature (401 when
 it is missing or wrong), records each event once, and suppresses an address after a hard bounce
-or a complaint. `onEvent` is called once for each new event.
+or a complaint. `onEvent` is called once for each new event, never for a duplicate. If it
+throws, the error is logged through `logger` and the webhook still answers 200: the provider
+does not send it again. When the store fails, the webhook answers 500 and the provider retries.
 
 ```ts
 // Next.js: app/api/webhooks/[provider]/route.ts
@@ -191,13 +197,13 @@ export const Route = createFileRoute("/api/webhooks/$provider")({
 
 Then point each provider at `https://your-app.com/api/webhooks/<name>`:
 
-| Provider   | Set up                                                                                                                                                                             |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ZeptoMail  | Add the header `x-sendkora-webhook-key: <webhookSecret>`, or use ZeptoMail's signing key as `webhookSecret`                                                                        |
-| Amazon SES | Configuration set → event destination → SNS topic → HTTPS subscription to the webhook; pass `topicArn`. The subscription is confirmed by Sendkora, and only that topic is accepted |
-| Emailit    | Use the webhook's signing secret as `webhookSecret`                                                                                                                                |
-| Brevo      | Create the webhook with `auth: { type: "bearer", token: <webhookSecret> }`                                                                                                         |
-| Mailgun    | Pass the HTTP webhook signing key as `webhookSigningKey`                                                                                                                           |
+| Provider   | Set up                                                                                                                                                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ZeptoMail  | Add the header `x-sendkora-webhook-key: <webhookSecret>`, or use ZeptoMail's signing key as `webhookSecret`                                                                                                        |
+| Amazon SES | Configuration set → event destination → SNS topic → HTTPS subscription to the webhook; pass `topicArn`. The subscription is confirmed by Sendkora, and only that topic is accepted. Leave raw message delivery off |
+| Emailit    | Use the webhook's signing secret as `webhookSecret`                                                                                                                                                                |
+| Brevo      | Create the webhook with `auth: { type: "bearer", token: <webhookSecret> }`                                                                                                                                         |
+| Mailgun    | Pass the HTTP webhook signing key as `webhookSigningKey`                                                                                                                                                           |
 
 Event types: `sent`, `delivered`, `delayed`, `soft_bounced`, `bounced`, `complained`, `failed`,
 `opened`, `clicked`, `unsubscribed`. Open and click tracking stays off at ZeptoMail, Emailit and
@@ -242,6 +248,9 @@ await signUp("awa@example.com");
 expect(mail.outbox[0]?.subject).toBe("Your code");
 expect(mail.outbox[0]?.route).toEqual(["ses"]);
 ```
+
+In test mode `send()` makes no network call and answers like production: `no_provider` when no
+provider of the route can send the email. `mail.domains` still calls the provider.
 
 `testProvider()` from `@sendkora/core/test` keeps what it sends in `sent` and fails on demand, to
 test failover in production mode.

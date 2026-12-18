@@ -34,7 +34,11 @@ export type SendkoraOptions = {
   logger?: { warn(message: string): void };
 };
 
-export type SkippedRecipient = { address: string; reason: "suppressed" | "preference" };
+export type SkippedRecipient = {
+  address: string;
+  /** `no_recipient`: a cc or bcc left out because nobody remained in `to`. */
+  reason: "suppressed" | "preference" | "no_recipient";
+};
 
 export type SendData = {
   id: string;
@@ -122,8 +126,22 @@ export function createSendkora(options: SendkoraOptions) {
     );
 
   async function send(input: SendInput): Promise<SendResponse> {
+    try {
+      return await attempt(input);
+    } catch (error) {
+      // A store outage or a render error: still `{ data, error }`, never a rejected promise.
+      const reason = error instanceof Error ? error.message : String(error);
+      return errorOf(
+        "internal_error",
+        500,
+        `Sendkora could not send this email: ${redactSecrets(reason, secrets)}`,
+      );
+    }
+  }
+
+  async function attempt(input: SendInput): Promise<SendResponse> {
     let prepared = input;
-    if (input.react !== undefined) {
+    if (input?.react !== undefined) {
       const rendered = await renderReact(input.react);
       if (!rendered)
         return errorOf(
@@ -149,7 +167,13 @@ export function createSendkora(options: SendkoraOptions) {
             ...(earlier.provider ? { provider: earlier.provider } : {}),
             skipped: earlier.recipients
               .filter((each) => each.status === "skipped")
-              .map((each) => ({ address: each.address, reason: "suppressed" as const })),
+              .map((each) => ({
+                address: each.address,
+                reason:
+                  each.reason === "no_recipient"
+                    ? ("no_recipient" as const)
+                    : ("suppressed" as const),
+              })),
           },
           error: null,
         };
@@ -163,9 +187,9 @@ export function createSendkora(options: SendkoraOptions) {
     const blocked = new Set(
       store ? await store.suppressed([...new Set(all.map((each) => each.address))], tenant) : [],
     );
-    const skipped = [
-      ...new Set(all.filter((each) => blocked.has(each.address)).map((each) => each.address)),
-    ].map((address) => ({ address, reason: "suppressed" as const }));
+    const addresses = (keep: (address: string) => boolean) => [
+      ...new Set(all.map((each) => each.address).filter(keep)),
+    ];
     const keep = (type: "to" | "cc" | "bcc") =>
       all
         .filter((each) => each.type === type && !blocked.has(each.address))
@@ -173,13 +197,29 @@ export function createSendkora(options: SendkoraOptions) {
     const outbound = { ...message, to: keep("to"), cc: keep("cc"), bcc: keep("bcc") };
     // Nobody left in `to`: the others were copies of an email that no longer has a recipient.
     const nobody = outbound.to.length === 0;
+    const skipped: SkippedRecipient[] = [
+      ...addresses((address) => blocked.has(address)).map((address) => ({
+        address,
+        reason: "suppressed" as const,
+      })),
+      ...(nobody ? addresses((address) => !blocked.has(address)) : []).map((address) => ({
+        address,
+        reason: "no_recipient" as const,
+      })),
+    ];
 
     const route = routes.get(message.kind) ?? { providers: [], delays: [] };
     let outcome: Outcome;
     if (nobody) outcome = { status: "skipped", attempts: 0 };
     else if (mode === "test") {
-      outbox.push({ ...outbound, route: ableRoute(providers, route.providers, outbound) });
-      outcome = { status: "sent", attempts: 0 };
+      const able = ableRoute(providers, route.providers, outbound);
+      // As in production when the route names providers and none can take this email; a test
+      // setup without any route still keeps every email.
+      if (route.providers.length && !able.length) outcome = noProvider(outbound.kind);
+      else {
+        outbox.push({ ...outbound, route: able });
+        outcome = { status: "sent", attempts: 0 };
+      }
     } else if (mode === "development") outcome = await toMailpit(outbound, route.providers);
     else outcome = await transmit(outbound, route);
 
@@ -197,7 +237,11 @@ export function createSendkora(options: SendkoraOptions) {
             : outcome.status === "failed"
               ? "failed"
               : "sent",
-        ...(blocked.has(each.address) ? { reason: "suppressed" } : {}),
+        ...(blocked.has(each.address)
+          ? { reason: "suppressed" }
+          : nobody
+            ? { reason: "no_recipient" }
+            : {}),
       }));
       try {
         await store.saveEmail({
@@ -258,6 +302,16 @@ export function createSendkora(options: SendkoraOptions) {
     }
   }
 
+  const noProvider = (kind: EmailKind): Outcome => ({
+    status: "failed",
+    attempts: 0,
+    error: {
+      name: "no_provider",
+      statusCode: 422,
+      message: `No provider of the ${kind} route can send this email.`,
+    },
+  });
+
   /** One email through its route, with the short in-memory retries. */
   async function transmit(
     message: OutboundMessage,
@@ -271,16 +325,7 @@ export function createSendkora(options: SendkoraOptions) {
         providerMessageId: delivery.result.providerMessageId,
         attempts: delivery.attempts,
       };
-    if (delivery.reason === "no_provider")
-      return {
-        status: "failed",
-        attempts: 0,
-        error: {
-          name: "no_provider",
-          statusCode: 422,
-          message: `No provider of the ${message.kind} route can send this email.`,
-        },
-      };
+    if (delivery.reason === "no_provider") return noProvider(message.kind);
     return {
       status: "failed",
       attempts: delivery.attempts,
@@ -301,7 +346,9 @@ export function createSendkora(options: SendkoraOptions) {
     return store.purge(new Date(Date.now() - retentionDays * 86_400_000));
   }
 
-  const webhooks = { handle: createWebhookHandler(providers, store, options.onEvent) };
+  const webhooks = {
+    handle: createWebhookHandler(providers, store, options.onEvent, logger, secrets),
+  };
 
   /** The providers of the routes, each once, in route order: where a domain must be declared. */
   const routed = () =>

@@ -90,3 +90,19 @@ describe("toOutbound", () => {
     expect(errorOf({ headers: { "Bad Name": "x" } })).not.toBeNull();
   });
 });
+
+describe("toOutbound with what JavaScript callers pass", () => {
+  test("a wrong shape is a validation error, not an exception", () => {
+    for (const input of [
+      { tags: { name: "flow", value: "x" } },
+      { attachments: { filename: "a", content: "aGk=" } },
+      { headers: "X-A: 1" },
+      { tags: [null] },
+      { attachments: [null] },
+    ])
+      expect(errorOf(input as unknown as Partial<SendInput>)?.name).toBe("validation_error");
+    expect(errorOf(null as unknown as Partial<SendInput>)).toBeNull();
+    const nothing = toOutbound(null as unknown as SendInput, "id");
+    expect("error" in nothing && nothing.error.name).toBe("validation_error");
+  });
+});

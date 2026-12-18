@@ -106,3 +106,20 @@ describe("send", () => {
     expect(mail.outbox[0]?.text).toContain("Your code: 482913");
   });
 });
+
+describe("test mode agrees with production", () => {
+  test("returns no_provider when no provider of the route can send the email", async () => {
+    const mail = createSendkora({
+      mode: "test",
+      providers: [testProvider({ capabilities: { inlineImages: false } })],
+      routes: { transactional: { providers: ["test"] } },
+    });
+    const { error } = await mail.send({
+      ...valid,
+      html: '<img src="cid:logo">',
+      attachments: [{ filename: "logo.png", content: "aGk=", contentId: "logo" }],
+    });
+    expect(error).toMatchObject({ name: "no_provider", statusCode: 422 });
+    expect(mail.outbox).toHaveLength(0);
+  });
+});

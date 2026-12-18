@@ -25,7 +25,8 @@ bunx prisma migrate dev --name sendkora
 | `SendkoraEvent`       | `sendkora_events`       | Each webhook event once (its `dedupeKey` is the key)          |
 | `SendkoraSuppression` | `sendkora_suppressions` | Addresses that must not receive email, app-wide or per tenant |
 
-Email bodies are never stored. On MySQL, add `@db.Text` to `subject`, `error` and `reason`; on
+Email bodies are never stored. On MySQL, add `@db.Text` to `subject`, `error` and `reason`, and `@db.VarChar(512)` to
+`dedupeKey`; on
 SQLite, Prisma 6.2 or later is needed for the `Json` column.
 
 ## 2. Pass the store

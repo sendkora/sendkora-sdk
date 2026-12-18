@@ -164,8 +164,16 @@ export function prismaStore(prisma: PrismaLike): Store {
 
       try {
         await db.sendkoraEvent.create({
+          // Only the columns of the table: a field added to events later would make Prisma throw.
           data: {
-            ...event,
+            dedupeKey: event.dedupeKey,
+            type: event.type,
+            provider: event.provider,
+            recipient: event.recipient,
+            providerMessageId: event.providerMessageId,
+            tenant: event.tenant,
+            occurredAt: event.occurredAt,
+            reason: event.reason,
             // An event for an email this database does not have keeps no dangling key.
             emailId: email?.id ?? null,
           },

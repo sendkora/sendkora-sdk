@@ -260,3 +260,18 @@ describe("prismaStore", () => {
     expect(await mail.store?.suppressed(["b@y.io"])).toEqual(["b@y.io"]);
   });
 });
+
+describe("prismaStore and custom providers", () => {
+  test("stores an event that carries fields the schema does not know", async () => {
+    const store = prismaStore(fakePrisma());
+    const saved = email();
+    await store.saveEmail(saved);
+    const extra = { ...event({ emailId: saved.id }), raw: { anything: true } } as ReturnType<
+      typeof event
+    >;
+    expect((await store.applyEvent(extra)).duplicate).toBe(false);
+    expect((await store.emails.get(saved.id))?.events.map((each) => each.type)).toEqual([
+      "delivered",
+    ]);
+  });
+});

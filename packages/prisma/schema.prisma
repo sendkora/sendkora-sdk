@@ -1,7 +1,8 @@
 // Copy these four models into your schema.prisma, then run `prisma migrate dev`.
 // The generated client must expose them as prisma.sendkoraEmail, prisma.sendkoraRecipient,
 // prisma.sendkoraEvent and prisma.sendkoraSuppression.
-// On MySQL, String is VARCHAR(191): add `@db.Text` to subject, error and reason.
+// On MySQL, String is VARCHAR(191): add `@db.Text` to subject, error and reason, and
+// `@db.VarChar(512)` to dedupeKey.
 // On SQLite, Json needs Prisma >= 6.2.
 // On PostgreSQL, `@db.Timestamptz(3)` is recommended on the DateTime fields.
 
