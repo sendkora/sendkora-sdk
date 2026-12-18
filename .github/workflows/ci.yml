@@ -33,6 +33,7 @@ jobs:
           - 8025:8025
     env:
       SENDKORA_TEST_MAILPIT: http://localhost:8025
+      SENDKORA_TEST_SMTP: smtp://localhost:1025
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
