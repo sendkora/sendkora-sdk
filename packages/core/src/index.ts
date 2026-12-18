@@ -1,1 +1,16 @@
+export {
+  createSendkora,
+  type Mode,
+  type OutboxEntry,
+  type RouteConfig,
+  type SendData,
+  type Sendkora,
+  SendkoraConfigError,
+  type SendkoraOptions,
+  type SendResponse,
+  type SkippedRecipient,
+} from "./client.ts";
+export type { SendAttachment, SendError, SendErrorName, SendInput } from "./message.ts";
+export * from "./types.ts";
+
 export const VERSION = "0.1.0";

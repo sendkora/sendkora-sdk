@@ -34,6 +34,11 @@
       "browser": "./dist/browser.js",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./test": {
+      "types": "./dist/providers/test.d.ts",
+      "import": "./dist/providers/test.js",
+      "default": "./dist/providers/test.js"
     }
   },
   "files": [
@@ -42,7 +47,7 @@
     "integrate.md"
   ],
   "scripts": {
-    "build": "tsdown src/index.ts src/browser.ts --format esm --dts --no-fixed-extension && bun ../../scripts/copy-agent-docs.ts",
+    "build": "tsdown --format esm --dts --no-fixed-extension && bun ../../scripts/copy-agent-docs.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "engines": {
@@ -50,5 +55,20 @@
   },
   "publishConfig": {
     "access": "public"
+  },
+  "devDependencies": {
+    "@react-email/render": "^2.3.2",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "peerDependencies": {
+    "@react-email/render": ">=1"
+  },
+  "peerDependenciesMeta": {
+    "@react-email/render": {
+      "optional": true
+    }
   }
 }
