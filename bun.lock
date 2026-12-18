@@ -27,11 +27,23 @@
       "peerDependencies": {
         "@react-email/render": ">=1",
         "aws4fetch": ">=1.0.17",
+        "nodemailer": ">=6.9",
       },
       "optionalPeers": [
         "@react-email/render",
         "aws4fetch",
+        "nodemailer",
       ],
+    },
+    "packages/prisma": {
+      "name": "@sendkora/prisma",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@sendkora/core": "workspace:*",
+      },
+      "peerDependencies": {
+        "@sendkora/core": "workspace:^",
+      },
     },
   },
   "packages": {
@@ -100,6 +112,8 @@
     "@selderee/plugin-htmlparser2": ["@selderee/plugin-htmlparser2@0.12.0", "", { "dependencies": { "domelementtype": "~2.3.0", "domhandler": "~5.0.3" }, "peerDependencies": { "selderee": "~0.12.0" } }, "sha512-oELmoyA6ML9jDRMV3kgcMQFKxUfBU0yFVn6yTctVaLT5ygXnxH52I3TZEgV9EhXJC68/uFvE5Daj1/25c0Xa/A=="],
 
     "@sendkora/core": ["@sendkora/core@workspace:packages/core"],
+
+    "@sendkora/prisma": ["@sendkora/prisma@workspace:packages/prisma"],
 
     "@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
 

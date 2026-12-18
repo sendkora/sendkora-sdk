@@ -57,6 +57,13 @@ describe("send with a store", () => {
     expect(saved?.provider).toBe("test");
   });
 
+  test("records an address once even when it is in to and in cc", async () => {
+    const { store, mail } = setup();
+    const { data } = await mail.send({ ...valid, to: ["b@y.io", "B <B@y.io>"], cc: "b@y.io" });
+    const saved = await store.emails.get(data?.id as string);
+    expect(saved?.recipients.map((each) => [each.address, each.type])).toEqual([["b@y.io", "to"]]);
+  });
+
   test("records a failed email for the failures list", async () => {
     const store = memoryStore();
     const mail = createSendkora({ mode: "production", store, logger: { warn() {} } });

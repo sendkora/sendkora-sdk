@@ -184,7 +184,11 @@ export function createSendkora(options: SendkoraOptions) {
     else outcome = await transmit(outbound, route);
 
     if (store) {
-      const recipients: StoredRecipient[] = all.map((each) => ({
+      // One row per address (its first place wins: to, then cc, then bcc), as a database keys it.
+      const unique = all.filter(
+        (each, index) => all.findIndex((other) => other.address === each.address) === index,
+      );
+      const recipients: StoredRecipient[] = unique.map((each) => ({
         address: each.address,
         type: each.type,
         status:
