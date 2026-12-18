@@ -10,6 +10,7 @@ export {
   type SendResponse,
   type SkippedRecipient,
 } from "./client.ts";
+export { type DomainSetup, dmarcRecord, normalizeDomain } from "./domains.ts";
 export { memoryStore } from "./memory.ts";
 export type { SendAttachment, SendError, SendErrorName, SendInput } from "./message.ts";
 export * from "./store.ts";

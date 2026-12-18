@@ -44,6 +44,16 @@
       "types": "./dist/testing.d.ts",
       "import": "./dist/testing.js",
       "default": "./dist/testing.js"
+    },
+    "./zeptomail": {
+      "types": "./dist/providers/zeptomail.d.ts",
+      "import": "./dist/providers/zeptomail.js",
+      "default": "./dist/providers/zeptomail.js"
+    },
+    "./emailit": {
+      "types": "./dist/providers/emailit.d.ts",
+      "import": "./dist/providers/emailit.js",
+      "default": "./dist/providers/emailit.js"
     }
   },
   "files": [

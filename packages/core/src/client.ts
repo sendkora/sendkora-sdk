@@ -1,3 +1,4 @@
+import { addDomain, type DomainSetup, verifyDomain } from "./domains.ts";
 import { type SendError, type SendInput, toOutbound } from "./message.ts";
 import { MAILPIT_URL, MailpitUnavailable, mailpitTransport } from "./providers/mailpit.ts";
 import { ableRoute, deliver } from "./route.ts";
@@ -298,7 +299,17 @@ export function createSendkora(options: SendkoraOptions) {
 
   const webhooks = { handle: createWebhookHandler(providers, store, options.onEvent) };
 
-  return { mode, send, outbox, purge, store, webhooks };
+  /** The providers of the routes, each once, in route order: where a domain must be declared. */
+  const routed = () =>
+    [...new Set([...routes.values()].flatMap((route) => route.providers))].map(
+      (name) => providers.get(name) as Provider,
+    );
+  const domains = {
+    add: (domain: string) => addDomain(routed(), domain),
+    verify: (setup: DomainSetup) => verifyDomain(routed(), setup),
+  };
+
+  return { mode, send, outbox, purge, store, webhooks, domains };
 }
 
 type Outcome = {
