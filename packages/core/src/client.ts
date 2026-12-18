@@ -1,4 +1,5 @@
 import { type SendError, type SendInput, toOutbound } from "./message.ts";
+import { MAILPIT_URL, MailpitUnavailable, mailpitTransport } from "./providers/mailpit.ts";
 import { ableRoute, deliver } from "./route.ts";
 import type { Store, StoredRecipient } from "./store.ts";
 import type { EmailKind, OutboundMessage, Provider } from "./types.ts";
@@ -24,6 +25,8 @@ export type SendkoraOptions = {
   retryDelays?: number[];
   /** Where the log, suppressions and idempotency keys live; without it, nothing is recorded. */
   store?: Store;
+  /** Development mode: where Mailpit's web interface answers (http://localhost:8025 by default). */
+  mailpit?: { url?: string; fetch?: typeof fetch };
   /** Called once for each new webhook event (each event when there is no store). */
   onEvent?: EventCallback;
   /** console by default. */
@@ -109,6 +112,7 @@ export function createSendkora(options: SendkoraOptions) {
   }
   const secrets = [...providers.values()].flatMap((provider) => provider.secrets ?? []);
   const outbox: OutboxEntry[] = [];
+  const mailpit = mailpitTransport(options.mailpit?.url ?? MAILPIT_URL, options.mailpit?.fetch);
   const store = options.store;
   const logger = options.logger ?? console;
   if (!store && mode === "production")
@@ -175,16 +179,7 @@ export function createSendkora(options: SendkoraOptions) {
     else if (mode === "test") {
       outbox.push({ ...outbound, route: ableRoute(providers, route.providers, outbound) });
       outcome = { status: "sent", attempts: 0 };
-    } else if (mode === "development")
-      outcome = {
-        status: "failed",
-        attempts: 0,
-        error: {
-          name: "mailpit_unavailable",
-          statusCode: 503,
-          message: "Development mode is not available yet.",
-        },
-      };
+    } else if (mode === "development") outcome = await toMailpit(outbound, route.providers);
     else outcome = await transmit(outbound, route);
 
     if (store) {
@@ -235,6 +230,27 @@ export function createSendkora(options: SendkoraOptions) {
       },
       error: null,
     };
+  }
+
+  /** Development: everything goes to Mailpit, never to a real provider, even when it is down. */
+  async function toMailpit(message: OutboundMessage, route: string[]): Promise<Outcome> {
+    try {
+      const result = await mailpit(message, ableRoute(providers, route, message));
+      return {
+        status: "sent",
+        provider: "mailpit",
+        providerMessageId: result.providerMessageId,
+        attempts: 1,
+      };
+    } catch (error) {
+      const text =
+        error instanceof MailpitUnavailable ? error.message : "Mailpit refused the email.";
+      return {
+        status: "failed",
+        attempts: 1,
+        error: { name: "mailpit_unavailable", statusCode: 503, message: text },
+      };
+    }
   }
 
   /** One email through its route, with the short in-memory retries. */
