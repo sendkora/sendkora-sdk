@@ -18,12 +18,12 @@ bun add @sendkora/core
 
 Add the optional dependency of each feature you use:
 
-| You use                       | Also install          |
-| ----------------------------- | --------------------- |
-| The `react` field             | `@react-email/render` |
-| Amazon SES                    | `aws4fetch`           |
-| SMTP                          | `nodemailer`          |
-| A database for the log, stats | `@sendkora/prisma`    |
+| You use                       | Also install       |
+| ----------------------------- | ------------------ |
+| The `react` field             | `react-email`      |
+| Amazon SES                    | `aws4fetch`        |
+| SMTP                          | `nodemailer`       |
+| A database for the log, stats | `@sendkora/prisma` |
 
 ## Quick start
 

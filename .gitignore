@@ -3,6 +3,7 @@ dist
 *.db
 .env*
 .superpowers/
-packages/core/llms.txt
-packages/core/integrate.md
+packages/*/llms.txt
+packages/*/integrate.md
 .release/
+packages/cli/test/tmp-*

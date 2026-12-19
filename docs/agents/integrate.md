@@ -8,7 +8,10 @@ steps in order; the core README (`node_modules/@sendkora/core/README.md`) has th
 - An email client (`resend`, `nodemailer`, `@sendgrid/mail`, a provider SDK): every call site of
   it is a call to replace. List them before changing anything.
 - Templates: React Email components (`.tsx` under `emails/`) go in the `react` field; HTML
-  strings go in `html`.
+  strings go in `html`. An app with no templates, or with plain ones, can take a model from
+  `@sendkora/templates` (step 4).
+- Emails the app builds itself in an auth library (Better Auth, Auth.js, Lucia): each callback
+  is a send to replace, usually with a ready content (step 5).
 - A Prisma schema: if there is one, use `@sendkora/prisma` as the store.
 - The framework, for the webhook route: Next.js, Elysia, TanStack Start, Hono or another.
 
@@ -17,7 +20,8 @@ steps in order; the core README (`node_modules/@sendkora/core/README.md`) has th
 ```sh
 bun add @sendkora/core            # or npm / pnpm, as the app does
 bun add @sendkora/prisma          # if the app uses Prisma
-bun add @react-email/render       # if templates are React Email
+bun add react-email               # if templates are React Email
+bun add @sendkora/templates react react-email   # to use the ready models
 bun add aws4fetch                 # if a provider is Amazon SES
 bun add nodemailer                # if a provider is SMTP
 ```
@@ -34,30 +38,73 @@ import `@sendkora/core` from a file that can reach the browser: it throws there 
 - Do not set `mode` in code: `NODE_ENV` decides (production sends, development goes to Mailpit,
   test keeps emails in `mail.outbox`).
 
-## 4. Replace each send
+## 4. Pick the look of the emails
+
+The models are layouts (header, body, footer, logo); each one shows every content. Skip this
+step if the app keeps its own templates.
+
+```sh
+bunx @sendkora/cli templates --json   # the five models, with what each looks like
+bunx @sendkora/cli use card           # writes sendkora.config.ts with the app's colours
+```
+
+- Use the model the owner named. If they named none, show them the gallery
+  (https://sendkora.github.io/sendkora-sdk/) and ask; do not pick for them.
+- `use` reads the brand colour, radius and fonts from the app's CSS variables (`--primary`,
+  `--radius`, `--font-sans`, shadcn v3 and v4). Check the theme it wrote: set `name`, and add the
+  logo as an https PNG with its size (`logo: { src, width, height }`); SVG does not show in Gmail.
+- Build the emails once, next to the client: `const emails = createEmails(config)`, then
+  `react: emails.verificationCode({ code })` in `mail.send()`. The contents and their fields are
+  in `node_modules/@sendkora/templates/README.md`.
+- To change a model, copy it into the app: `bunx @sendkora/cli add card` writes `emails/card.tsx`; set
+  `template` in the config to the component it prints (`CardEmail`).
+- `bunx @sendkora/cli preview` sends every content to Mailpit; `bunx @sendkora/cli doctor` checks the
+  config, the contrast of the colours, the logo and Mailpit. Run them as
+  `bunx --bun @sendkora/cli ...` once the config imports a copied model (Node cannot load `.tsx`),
+  and on Node older than 22.18.
+
+## 5. Replace each send
 
 `mail.send()` takes Resend's fields. It returns `{ data, error }` and never throws for a failed
 send: check `error` where the old code caught an exception. Keep `idempotencyKey` on any send a
 retry could repeat (an order confirmation, a payment receipt).
 
-## 5. Add the webhook route
+With Better Auth, the callbacks map to the ready contents:
+
+| Better Auth callback                                       | Content                                              |
+| ---------------------------------------------------------- | ---------------------------------------------------- |
+| `emailOTP` `sendVerificationOTP({ email, otp, type })`     | `verificationCode({ code: otp, email })`             |
+| `magicLink` `sendMagicLink({ email, url, token })`         | `magicLink({ url })`                                 |
+| `emailAndPassword` `sendResetPassword({ user, url })`      | `resetPassword({ url })`                             |
+| `emailVerification` `sendVerificationEmail({ user, url })` | `custom({ title, button: { label, url } })`          |
+| `organization` `sendInvitationEmail(data)`                 | `invitation({ url, inviterName, teamName, role })`   |
+
+- `type` is `sign-in`, `email-verification` or `forget-password`, and the default text asks to
+  confirm an email address: for the other two, pass `copy: { title, intro }` with the right words.
+- For an invitation, `inviterName` is `data.inviter.user.name`, `teamName` is
+  `data.organization.name`, `email` is `data.email`, and the app builds `url` from `data.id`.
+  `data.role` is a key (`admin`): map it to the label users see before passing it as `role`.
+- Keep the subject in the app's language; the content's `locale` follows the config.
+
+## 6. Add the webhook route
 
 One route, `POST /api/webhooks/:provider`, that passes the raw `Request` to
 `mail.webhooks.handle(request)` and returns its `Response`. Do not parse the body before: the
 signature is checked on the raw text. Then tell the owner which address and secret to set in each
 provider's console (core README, "Webhooks"); you cannot do that part.
 
-## 6. Development and tests
+## 7. Development and tests
 
 - Development: Mailpit must run (`docker run -d -p 8025:8025 -p 1025:1025 axllent/mailpit`);
   add it to the app's Docker Compose file if it has one.
 - Tests: use `mode: "test"` and assert on `mail.outbox`. To test failover, use `testProvider()`
   from `@sendkora/core/test` with `fail`.
 
-## 7. Check
+## 8. Check
 
 - Type check and tests pass.
-- In development, one email of each kind arrives in Mailpit (http://localhost:8025).
+- In development, one email of each kind arrives in Mailpit (http://localhost:8025); with the
+  ready models, `bunx @sendkora/cli preview` sends them all.
 - No key appears in a log line or an error shown to users.
 
 ## Rules

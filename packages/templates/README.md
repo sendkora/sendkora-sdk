@@ -1,0 +1,125 @@
+# @sendkora/templates
+
+Five email layouts for [React Email](https://react.email), drawn in your app's colours, fonts and
+logo. Each layout carries five ready contents (verification code, magic link, password reset,
+invitation, welcome) plus a free one, in English and French.
+
+- A **model** is a layout: header, body, footer and where the logo goes. Pick one by its id.
+- A **content** is what the email says. It is plain data, so any model can show any content.
+- Tables only, light and dark mode, a plain-text version, under 15 KB per email.
+- Copy a model into your app and change it: `bunx @sendkora/cli add card`.
+
+## Install
+
+```sh
+bun add @sendkora/templates react react-email
+# or: npm install @sendkora/templates react react-email
+```
+
+## Quick start
+
+```ts
+// sendkora.config.ts
+import { defineConfig } from "@sendkora/templates";
+
+export default defineConfig({
+  template: "card",
+  theme: {
+    name: "Nuvia",
+    brand: "#1D4ED8",
+    radius: 8,
+    fontBody: "Inter",
+    logo: { src: "https://nuvia.app/logo.png", width: 240, height: 48 },
+  },
+  locale: "fr",
+  timeZone: "Africa/Porto-Novo",
+});
+```
+
+```ts
+import { createSendkora } from "@sendkora/core";
+import { createEmails } from "@sendkora/templates";
+import config from "./sendkora.config";
+
+const mail = createSendkora({
+  /* providers and routes */
+});
+const emails = createEmails(config);
+
+await mail.send({
+  from: "Nuvia <hello@nuvia.app>",
+  to: user.email,
+  subject: "Votre code Nuvia",
+  react: emails.verificationCode({ code: "482913", expiresInMinutes: 10 }),
+});
+```
+
+`bunx @sendkora/cli use card` writes the config for you and reads your brand colour, radius and fonts
+from your CSS variables (`--primary`, `--radius`, `--font-sans`).
+
+The theme is required: an app's email never carries the Sendkora brand by mistake. Only `name` and
+`brand` are needed; the button text colour, the dark-mode colours and the tint are computed to stay
+readable.
+
+## Models
+
+| Id          | Look                                                                                 |
+| ----------- | ------------------------------------------------------------------------------------ |
+| `letter`    | A left-aligned letter, no card and no background. The sturdiest when colours invert. |
+| `card`      | A bordered card on a background tinted with your colour.                             |
+| `ticket`    | The code or the action in a large panel, then a receipt-style summary.               |
+| `console`   | Dark first, monospaced labels. For developer tools.                                  |
+| `editorial` | A large title and a rule of colour down the side.                                    |
+
+| letter                                                                                            | card                                                                                          | ticket                                                                                            | console                                                                                             | editorial                                                                                               |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| ![letter](https://raw.githubusercontent.com/sendkora/sendkora-sdk/main/gallery/images/letter.png) | ![card](https://raw.githubusercontent.com/sendkora/sendkora-sdk/main/gallery/images/card.png) | ![ticket](https://raw.githubusercontent.com/sendkora/sendkora-sdk/main/gallery/images/ticket.png) | ![console](https://raw.githubusercontent.com/sendkora/sendkora-sdk/main/gallery/images/console.png) | ![editorial](https://raw.githubusercontent.com/sendkora/sendkora-sdk/main/gallery/images/editorial.png) |
+
+See every model with every content, light and dark, in the
+[gallery](https://sendkora.github.io/sendkora-sdk/). Clicking a model copies its command.
+
+## Contents
+
+| Function           | Required                         | Optional                                                |
+| ------------------ | -------------------------------- | ------------------------------------------------------- |
+| `verificationCode` | `code`                           | `expiresInMinutes`, `requestedAt`, `email`              |
+| `magicLink`        | `url`                            | `expiresInMinutes`, `requestedAt`, `device`, `location` |
+| `resetPassword`    | `url`                            | `expiresInMinutes`, `requestedAt`, `device`             |
+| `invitation`       | `url`, `inviterName`, `teamName` | `role`, `memberCount`, `expiresInDays`, `email`         |
+| `welcome`          | `url`                            | `userName`, `steps`                                     |
+| `custom`           | `title`                          | `intro`, `code`, `button`, `rows`, `steps`, `note`      |
+
+`requestedAt`, `device` and `location` describe the request: `ticket` and `console` show them,
+`letter`, `card` and `editorial` leave them out to stay short.
+
+Every content takes `copy` to replace any of its texts:
+
+```ts
+emails.welcome({ url, copy: { title: "Bienvenue dans l'équipe" } });
+```
+
+Each call can also change the model or the language:
+
+```ts
+emails.magicLink({ url }, { template: "ticket", locale: "en" });
+```
+
+## Your own model
+
+A model is a React component that receives `{ theme, content, locale }`. Copy one to start from
+it, or pass your own:
+
+```sh
+bunx @sendkora/cli add ticket   # writes emails/ticket.tsx, exporting TicketEmail
+```
+
+```ts
+import { TicketEmail } from "./emails/ticket";
+export default defineConfig({ template: TicketEmail, theme: { name: "Nuvia", brand: "#1D4ED8" } });
+```
+
+The building blocks the models use (`Shell`, `Logo`, `Fallback`, `palette`) are exported too.
+
+## Licence
+
+MIT. Some layout ideas come from MIT-licensed work credited in [NOTICE.md](./NOTICE.md).

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modèles d'e-mail Sendkora</title>
+<meta name="description" content="Cinq modèles d'e-mail pour React Email, aux couleurs de votre app : lettre, carte, ticket, console, éditorial.">
+<link rel="icon" href="assets/sendkora-logo-color.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Sans:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0A0A0A;--muted:#52525B;--line:#E4E4E7;--soft:#F4F4F5;--edge:#71717A;--sans:Inter,-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;--head:'Instrument Sans',Inter,-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:#FFFFFF;color:var(--ink);font:14px/20px var(--sans)}
+a{color:var(--muted);text-decoration:none}a:hover{color:var(--ink)}
+:focus-visible{outline:2px solid #C27400;outline-offset:2px}
+code{font-family:var(--mono)}
+.wrap{max-width:1280px;margin:0 auto;padding:0 32px}
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding-top:16px;padding-bottom:16px}
+header img{height:22px;width:auto;display:block}
+header nav{margin-left:auto;display:flex;gap:20px}
+main.wrap{padding-top:56px;padding-bottom:40px;display:flex;flex-direction:column;gap:40px}
+.intro{max-width:680px;display:flex;flex-direction:column;gap:16px}
+h1{margin:0;font:600 clamp(28px,6vw,39px)/1.13 var(--head);letter-spacing:-0.02em}
+.intro p{margin:0;font-size:16px;line-height:24px;color:var(--muted)}
+.intro .agent{font-size:13px;line-height:20px}.intro .agent code{font-size:12px;color:var(--ink)}
+form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 32px}
+fieldset{border:0;margin:0;padding:0;min-width:0;display:flex;flex-direction:column;gap:8px}
+legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:500;color:var(--muted)}
+.seg{display:flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:10px;background:var(--soft)}
+.seg label{position:relative;display:flex}
+.seg input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.seg span{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:7px;font-weight:500;font-size:13px;color:var(--muted);white-space:nowrap;transition:background-color 150ms ease-out,color 150ms ease-out}
+.seg label:hover span{color:var(--ink)}
+.seg input:checked+span{background:#FFFFFF;color:var(--ink);box-shadow:0 0 0 1px var(--edge)}
+.seg input:focus-visible+span{outline:2px solid #C27400;outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:32px}
+.model{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#FFFFFF}
+.frame{flex:1;overflow:hidden}
+.frame iframe{display:block;width:600px;border:0;zoom:0.6366}
+.meta{padding:20px;display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line)}
+.name{display:flex;align-items:center;gap:10px}
+h2{margin:0;font:600 20px/28px var(--head)}
+.id{padding:2px 8px;border-radius:6px;background:var(--soft);font-size:12px;line-height:20px;color:var(--muted)}
+.meta p{margin:0;color:var(--muted)}
+.cmdrow{display:flex;flex-wrap:wrap;gap:8px}
+.cmd{flex:1 1 200px;min-width:0;display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:8px;background:var(--soft);font-size:13px;line-height:20px;overflow-wrap:anywhere;user-select:all}
+.prompt{color:#71717A;margin-right:8px;user-select:none}
+button{min-width:84px;min-height:40px;padding:0 14px;border:1px solid var(--edge);border-radius:8px;background:#FFFFFF;color:var(--ink);font:500 13px/20px var(--sans);cursor:pointer;transition:background-color 150ms ease-out}
+button:hover{background:var(--soft)}
+.own{display:flex;flex-direction:column;justify-content:flex-end;gap:12px;padding:24px;border:1px dashed #A1A1AA;border-radius:12px;min-height:360px}
+.own p{margin:0;color:var(--muted)}
+.own .cmd{flex:none}
+footer{border-top:1px solid var(--line)}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;padding-top:20px;padding-bottom:28px;font-size:13px;color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:640px){.wrap{padding-left:16px;padding-right:16px}main.wrap{padding-top:32px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <img src="assets/sendkora-logo-color.png" alt="Sendkora" width="125" height="22">
+  <span style="color:var(--muted)">Modèles d'e-mail</span>
+  <nav aria-label="Liens"><a href="https://github.com/sendkora/sendkora-sdk/tree/main/packages/templates#readme">Documentation</a><a href="https://github.com/sendkora/sendkora-sdk">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+  <section class="intro">
+    <h1>Cinq modèles d'e-mail, à vos couleurs</h1>
+    <p>Chaque modèle fixe l'en-tête, le corps, le pied de page et la place du logo. Sendkora le met aux couleurs et aux polices de votre app. Copiez sa commande pour la CLI, ou donnez son nom à votre agent.</p>
+    <p class="agent">Pour un agent : <code>bunx @sendkora/cli templates --json</code> liste les modèles et leurs contenus.</p>
+  </section>
+  <form id="controls" aria-label="Réglages de l'aperçu">
+    <fieldset><legend>Contenu</legend><div class="seg"><label><input type="radio" name="content" value="verification-code" checked><span>Code</span></label><label><input type="radio" name="content" value="magic-link"><span>Lien de connexion</span></label><label><input type="radio" name="content" value="reset-password"><span>Mot de passe</span></label><label><input type="radio" name="content" value="invitation"><span>Invitation</span></label><label><input type="radio" name="content" value="welcome"><span>Bienvenue</span></label><label><input type="radio" name="content" value="custom"><span>Libre</span></label></div></fieldset>
+    <fieldset><legend>Marque</legend><div class="seg"><label><input type="radio" name="brand" value="sendkora" checked><span>Sendkora</span></label><label><input type="radio" name="brand" value="nuvia"><span>Nuvia</span></label><label><input type="radio" name="brand" value="baobab"><span>Baobab</span></label><label><input type="radio" name="brand" value="lagune"><span>Lagune</span></label></div></fieldset>
+    <fieldset><legend>Thème</legend><div class="seg"><label><input type="radio" name="scheme" value="light" checked><span>Clair</span></label><label><input type="radio" name="scheme" value="dark"><span>Sombre</span></label></div></fieldset>
+  </form>
+  <section class="grid" aria-label="Modèles">
+<article class="model">
+  <div class="frame" style="background:#FFFFFF">
+    <iframe data-model="letter" src="e/letter/verification-code-sendkora-light.html" data-h="489" height="489" title="Aperçu du modèle Lettre" scrolling="no" loading="lazy"></iframe>
+  </div>
+  <div class="meta">
+    <div class="name"><h2>Lettre</h2><code class="id">letter</code></div>
+    <p>Une lettre alignée à gauche, sans carte ni fond. Le plus sobre, et le plus solide quand une messagerie inverse les couleurs.</p>
+    <div class="cmdrow">
+      <code class="cmd"><span class="prompt" aria-hidden="true">$</span><span id="cmd-letter">bunx @sendkora/cli use letter</span></code>
+      <button type="button" data-copy="cmd-letter" aria-label="Copier la commande du modèle Lettre">Copier</button>
+    </div>
+  </div>
+</article>
+<article class="model">
+  <div class="frame" style="background:#F4F4F5">
+    <iframe data-model="card" src="e/card/verification-code-sendkora-light.html" data-h="500" height="500" title="Aperçu du modèle Carte" scrolling="no" loading="lazy"></iframe>
+  </div>
+  <div class="meta">
+    <div class="name"><h2>Carte</h2><code class="id">card</code></div>
+    <p>Une carte bordée sur un fond teinté de votre couleur. Seul le bouton porte la couleur pleine.</p>
+    <div class="cmdrow">
+      <code class="cmd"><span class="prompt" aria-hidden="true">$</span><span id="cmd-card">bunx @sendkora/cli use card</span></code>
+      <button type="button" data-copy="cmd-card" aria-label="Copier la commande du modèle Carte">Copier</button>
+    </div>
+  </div>
+</article>
+<article class="model">
+  <div class="frame" style="background:#F4F4F5">
+    <iframe data-model="ticket" src="e/ticket/verification-code-sendkora-light.html" data-h="666" height="666" title="Aperçu du modèle Ticket" scrolling="no" loading="lazy"></iframe>
+  </div>
+  <div class="meta">
+    <div class="name"><h2>Ticket</h2><code class="id">ticket</code></div>
+    <p>Le code ou l'action au centre, dans un grand panneau, suivi d'un récapitulatif façon reçu.</p>
+    <div class="cmdrow">
+      <code class="cmd"><span class="prompt" aria-hidden="true">$</span><span id="cmd-ticket">bunx @sendkora/cli use ticket</span></code>
+      <button type="button" data-copy="cmd-ticket" aria-label="Copier la commande du modèle Ticket">Copier</button>
+    </div>
+  </div>
+</article>
+<article class="model">
+  <div class="frame" style="background:#0B0B0C">
+    <iframe data-model="console" src="e/console/verification-code-sendkora-light.html" data-h="629" height="629" title="Aperçu du modèle Console" scrolling="no" loading="lazy"></iframe>
+  </div>
+  <div class="meta">
+    <div class="name"><h2>Console</h2><code class="id">console</code></div>
+    <p>Sombre d'abord, avec des libellés à chasse fixe. Pour les outils de développeurs.</p>
+    <div class="cmdrow">
+      <code class="cmd"><span class="prompt" aria-hidden="true">$</span><span id="cmd-console">bunx @sendkora/cli use console</span></code>
+      <button type="button" data-copy="cmd-console" aria-label="Copier la commande du modèle Console">Copier</button>
+    </div>
+  </div>
+</article>
+<article class="model">
+  <div class="frame" style="background:#FFFFFF">
+    <iframe data-model="editorial" src="e/editorial/verification-code-sendkora-light.html" data-h="510" height="510" title="Aperçu du modèle Éditorial" scrolling="no" loading="lazy"></iframe>
+  </div>
+  <div class="meta">
+    <div class="name"><h2>Éditorial</h2><code class="id">editorial</code></div>
+    <p>Un grand titre et un filet de couleur sur le côté. Pour les marques qui aiment écrire.</p>
+    <div class="cmdrow">
+      <code class="cmd"><span class="prompt" aria-hidden="true">$</span><span id="cmd-editorial">bunx @sendkora/cli use editorial</span></code>
+      <button type="button" data-copy="cmd-editorial" aria-label="Copier la commande du modèle Éditorial">Copier</button>
+    </div>
+  </div>
+</article>
+<article class="own">
+  <h2>Votre propre modèle</h2>
+  <p>Partez du code d'un des cinq : il est copié dans <code>emails/</code> et vous le changez comme vous voulez. Un composant React Email écrit par vous s'envoie de la même façon.</p>
+  <div class="cmdrow">
+    <code class="cmd"><span class="prompt" aria-hidden="true">$</span><span id="cmd-add">bunx @sendkora/cli add card</span></code>
+    <button type="button" data-copy="cmd-add" aria-label="Copier la commande pour copier un modèle">Copier</button>
+  </div>
+</article>
+  </section>
+  <p class="sr" id="status" aria-live="polite"></p>
+</main>
+<footer><div class="wrap">
+  <span>Sendkora SDK, licence MIT</span>
+  <span>Apple Mail et iOS affichent les polices de la marque. Gmail et Outlook prennent la police du système.</span>
+</div></footer>
+<script>
+const H={"card/custom-baobab-dark":610,"card/custom-baobab-light":610,"card/custom-lagune-dark":578,"card/custom-lagune-light":578,"card/custom-nuvia-dark":578,"card/custom-nuvia-light":578,"card/custom-sendkora-dark":578,"card/custom-sendkora-light":578,"card/invitation-baobab-dark":674,"card/invitation-baobab-light":674,"card/invitation-lagune-dark":674,"card/invitation-lagune-light":674,"card/invitation-nuvia-dark":674,"card/invitation-nuvia-light":674,"card/invitation-sendkora-dark":698,"card/invitation-sendkora-light":698,"card/magic-link-baobab-dark":686,"card/magic-link-baobab-light":686,"card/magic-link-lagune-dark":686,"card/magic-link-lagune-light":686,"card/magic-link-nuvia-dark":686,"card/magic-link-nuvia-light":686,"card/magic-link-sendkora-dark":686,"card/magic-link-sendkora-light":686,"card/reset-password-baobab-dark":592,"card/reset-password-baobab-light":592,"card/reset-password-lagune-dark":560,"card/reset-password-lagune-light":560,"card/reset-password-nuvia-dark":560,"card/reset-password-nuvia-light":560,"card/reset-password-sendkora-dark":560,"card/reset-password-sendkora-light":560,"card/verification-code-baobab-dark":500,"card/verification-code-baobab-light":500,"card/verification-code-lagune-dark":500,"card/verification-code-lagune-light":500,"card/verification-code-nuvia-dark":500,"card/verification-code-nuvia-light":500,"card/verification-code-sendkora-dark":500,"card/verification-code-sendkora-light":500,"card/welcome-baobab-dark":696,"card/welcome-baobab-light":696,"card/welcome-lagune-dark":696,"card/welcome-lagune-light":696,"card/welcome-nuvia-dark":696,"card/welcome-nuvia-light":696,"card/welcome-sendkora-dark":696,"card/welcome-sendkora-light":696,"console/custom-baobab-dark":539,"console/custom-baobab-light":539,"console/custom-lagune-dark":539,"console/custom-lagune-light":539,"console/custom-nuvia-dark":539,"console/custom-nuvia-light":539,"console/custom-sendkora-dark":539,"console/custom-sendkora-light":539,"console/invitation-baobab-dark":729,"console/invitation-baobab-light":729,"console/invitation-lagune-dark":729,"console/invitation-lagune-light":729,"console/invitation-nuvia-dark":729,"console/invitation-nuvia-light":729,"console/invitation-sendkora-dark":729,"console/invitation-sendkora-light":729,"console/magic-link-baobab-dark":687,"console/magic-link-baobab-light":687,"console/magic-link-lagune-dark":687,"console/magic-link-lagune-light":687,"console/magic-link-nuvia-dark":687,"console/magic-link-nuvia-light":687,"console/magic-link-sendkora-dark":687,"console/magic-link-sendkora-light":687,"console/reset-password-baobab-dark":615,"console/reset-password-baobab-light":615,"console/reset-password-lagune-dark":615,"console/reset-password-lagune-light":615,"console/reset-password-nuvia-dark":615,"console/reset-password-nuvia-light":615,"console/reset-password-sendkora-dark":615,"console/reset-password-sendkora-light":615,"console/verification-code-baobab-dark":605,"console/verification-code-baobab-light":605,"console/verification-code-lagune-dark":605,"console/verification-code-lagune-light":605,"console/verification-code-nuvia-dark":605,"console/verification-code-nuvia-light":605,"console/verification-code-sendkora-dark":629,"console/verification-code-sendkora-light":629,"console/welcome-baobab-dark":719,"console/welcome-baobab-light":719,"console/welcome-lagune-dark":719,"console/welcome-lagune-light":719,"console/welcome-nuvia-dark":719,"console/welcome-nuvia-light":719,"console/welcome-sendkora-dark":737,"console/welcome-sendkora-light":737,"editorial/custom-baobab-dark":560,"editorial/custom-baobab-light":560,"editorial/custom-lagune-dark":560,"editorial/custom-lagune-light":560,"editorial/custom-nuvia-dark":560,"editorial/custom-nuvia-light":560,"editorial/custom-sendkora-dark":560,"editorial/custom-sendkora-light":560,"editorial/invitation-baobab-dark":620,"editorial/invitation-baobab-light":620,"editorial/invitation-lagune-dark":620,"editorial/invitation-lagune-light":620,"editorial/invitation-nuvia-dark":620,"editorial/invitation-nuvia-light":620,"editorial/invitation-sendkora-dark":648,"editorial/invitation-sendkora-light":648,"editorial/magic-link-baobab-dark":640,"editorial/magic-link-baobab-light":640,"editorial/magic-link-lagune-dark":640,"editorial/magic-link-lagune-light":640,"editorial/magic-link-nuvia-dark":640,"editorial/magic-link-nuvia-light":640,"editorial/magic-link-sendkora-dark":658,"editorial/magic-link-sendkora-light":658,"editorial/reset-password-baobab-dark":598,"editorial/reset-password-baobab-light":598,"editorial/reset-password-lagune-dark":598,"editorial/reset-password-lagune-light":598,"editorial/reset-password-nuvia-dark":598,"editorial/reset-password-nuvia-light":598,"editorial/reset-password-sendkora-dark":598,"editorial/reset-password-sendkora-light":598,"editorial/verification-code-baobab-dark":510,"editorial/verification-code-baobab-light":510,"editorial/verification-code-lagune-dark":510,"editorial/verification-code-lagune-light":510,"editorial/verification-code-nuvia-dark":510,"editorial/verification-code-nuvia-light":510,"editorial/verification-code-sendkora-dark":510,"editorial/verification-code-sendkora-light":510,"editorial/welcome-baobab-dark":688,"editorial/welcome-baobab-light":688,"editorial/welcome-lagune-dark":688,"editorial/welcome-lagune-light":688,"editorial/welcome-nuvia-dark":688,"editorial/welcome-nuvia-light":688,"editorial/welcome-sendkora-dark":728,"editorial/welcome-sendkora-light":728,"letter/custom-baobab-dark":509,"letter/custom-baobab-light":509,"letter/custom-lagune-dark":509,"letter/custom-lagune-light":509,"letter/custom-nuvia-dark":509,"letter/custom-nuvia-light":509,"letter/custom-sendkora-dark":509,"letter/custom-sendkora-light":509,"letter/invitation-baobab-dark":575,"letter/invitation-baobab-light":575,"letter/invitation-lagune-dark":545,"letter/invitation-lagune-light":545,"letter/invitation-nuvia-dark":545,"letter/invitation-nuvia-light":545,"letter/invitation-sendkora-dark":545,"letter/invitation-sendkora-light":545,"letter/magic-link-baobab-dark":625,"letter/magic-link-baobab-light":625,"letter/magic-link-lagune-dark":625,"letter/magic-link-lagune-light":625,"letter/magic-link-nuvia-dark":625,"letter/magic-link-nuvia-light":625,"letter/magic-link-sendkora-dark":643,"letter/magic-link-sendkora-light":643,"letter/reset-password-baobab-dark":531,"letter/reset-password-baobab-light":531,"letter/reset-password-lagune-dark":531,"letter/reset-password-lagune-light":531,"letter/reset-password-nuvia-dark":531,"letter/reset-password-nuvia-light":531,"letter/reset-password-sendkora-dark":531,"letter/reset-password-sendkora-light":531,"letter/verification-code-baobab-dark":465,"letter/verification-code-baobab-light":465,"letter/verification-code-lagune-dark":465,"letter/verification-code-lagune-light":465,"letter/verification-code-nuvia-dark":465,"letter/verification-code-nuvia-light":465,"letter/verification-code-sendkora-dark":489,"letter/verification-code-sendkora-light":489,"letter/welcome-baobab-dark":669,"letter/welcome-baobab-light":669,"letter/welcome-lagune-dark":669,"letter/welcome-lagune-light":669,"letter/welcome-nuvia-dark":669,"letter/welcome-nuvia-light":669,"letter/welcome-sendkora-dark":669,"letter/welcome-sendkora-light":669,"ticket/custom-baobab-dark":616,"ticket/custom-baobab-light":616,"ticket/custom-lagune-dark":616,"ticket/custom-lagune-light":616,"ticket/custom-nuvia-dark":616,"ticket/custom-nuvia-light":616,"ticket/custom-sendkora-dark":616,"ticket/custom-sendkora-light":616,"ticket/invitation-baobab-dark":732,"ticket/invitation-baobab-light":732,"ticket/invitation-lagune-dark":732,"ticket/invitation-lagune-light":732,"ticket/invitation-nuvia-dark":732,"ticket/invitation-nuvia-light":732,"ticket/invitation-sendkora-dark":756,"ticket/invitation-sendkora-light":756,"ticket/magic-link-baobab-dark":714,"ticket/magic-link-baobab-light":714,"ticket/magic-link-lagune-dark":714,"ticket/magic-link-lagune-light":714,"ticket/magic-link-nuvia-dark":714,"ticket/magic-link-nuvia-light":714,"ticket/magic-link-sendkora-dark":714,"ticket/magic-link-sendkora-light":714,"ticket/reset-password-baobab-dark":706,"ticket/reset-password-baobab-light":706,"ticket/reset-password-lagune-dark":706,"ticket/reset-password-lagune-light":706,"ticket/reset-password-nuvia-dark":706,"ticket/reset-password-nuvia-light":706,"ticket/reset-password-sendkora-dark":706,"ticket/reset-password-sendkora-light":706,"ticket/verification-code-baobab-dark":666,"ticket/verification-code-baobab-light":666,"ticket/verification-code-lagune-dark":666,"ticket/verification-code-lagune-light":666,"ticket/verification-code-nuvia-dark":666,"ticket/verification-code-nuvia-light":666,"ticket/verification-code-sendkora-dark":666,"ticket/verification-code-sendkora-light":666,"ticket/welcome-baobab-dark":768,"ticket/welcome-baobab-light":768,"ticket/welcome-lagune-dark":768,"ticket/welcome-lagune-light":768,"ticket/welcome-nuvia-dark":768,"ticket/welcome-nuvia-light":768,"ticket/welcome-sendkora-dark":768,"ticket/welcome-sendkora-light":768};
+const BG={"letter-sendkora-light":"#FFFFFF","letter-sendkora-dark":"#121214","letter-nuvia-light":"#FFFFFF","letter-nuvia-dark":"#121214","letter-baobab-light":"#FFFFFF","letter-baobab-dark":"#121214","letter-lagune-light":"#FFFFFF","letter-lagune-dark":"#121214","card-sendkora-light":"#F4F4F5","card-sendkora-dark":"#0B0B0C","card-nuvia-light":"#EEF3FD","card-nuvia-dark":"#0B0B0C","card-baobab-light":"#EEF5F0","card-baobab-dark":"#0B0B0C","card-lagune-light":"#EBF5F8","card-lagune-dark":"#0B0B0C","ticket-sendkora-light":"#F4F4F5","ticket-sendkora-dark":"#0B0B0C","ticket-nuvia-light":"#F4F4F5","ticket-nuvia-dark":"#0B0B0C","ticket-baobab-light":"#F4F4F5","ticket-baobab-dark":"#0B0B0C","ticket-lagune-light":"#F4F4F5","ticket-lagune-dark":"#0B0B0C","console-sendkora-light":"#0B0B0C","console-sendkora-dark":"#0B0B0C","console-nuvia-light":"#0B0B0C","console-nuvia-dark":"#0B0B0C","console-baobab-light":"#0B0B0C","console-baobab-dark":"#0B0B0C","console-lagune-light":"#0B0B0C","console-lagune-dark":"#0B0B0C","editorial-sendkora-light":"#FFFFFF","editorial-sendkora-dark":"#121214","editorial-nuvia-light":"#FFFFFF","editorial-nuvia-dark":"#121214","editorial-baobab-light":"#FFFFFF","editorial-baobab-dark":"#121214","editorial-lagune-light":"#FFFFFF","editorial-lagune-dark":"#121214"};
+const form=document.getElementById("controls");
+const frames=[...document.querySelectorAll("iframe[data-model]")];
+form.addEventListener("change",()=>{
+  const c=form.content.value,b=form.brand.value,s=form.scheme.value;
+  for(const f of frames){const m=f.dataset.model,k=m+"/"+c+"-"+b+"-"+s;f.src="e/"+k+".html";f.height=f.dataset.h=H[k];f.parentElement.style.background=BG[m+"-"+b+"-"+s];}
+});
+const fit=()=>{for(const f of frames)f.style.zoom=f.parentElement.clientWidth/600;};
+new ResizeObserver(fit).observe(document.querySelector(".grid"));
+const status=document.getElementById("status");
+for(const b of document.querySelectorAll("[data-copy]"))b.addEventListener("click",async()=>{
+  const code=document.getElementById(b.dataset.copy);
+  try{await navigator.clipboard.writeText(code.textContent);b.textContent="Copié";status.textContent="Commande copiée";}
+  catch{getSelection().selectAllChildren(code);b.textContent="Sélectionnée";status.textContent="Copie refusée : la commande est sélectionnée, copiez-la au clavier";}
+  setTimeout(()=>{b.textContent="Copier";},2000);
+});
+</script>
+</body>
+</html>

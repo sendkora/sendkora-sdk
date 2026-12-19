@@ -1,0 +1,199 @@
+import type { ReactElement } from "react";
+import { Button, Column, Container, Heading, Hr, Row, Section, Text } from "react-email";
+import { Fallback, footerLine, Logo, MONO, type ModelProps, rowText, Shell } from "../shell.tsx";
+import { palette } from "../theme.ts";
+
+/** letter: a plain left-aligned letter, no card and no background. */
+export function Letter({ theme, content: ct, locale }: ModelProps): ReactElement {
+  const c = palette(theme, "light");
+  const r = theme.radius;
+  const gap = { paddingTop: 32 };
+  return (
+    <Shell
+      theme={theme}
+      content={ct}
+      locale={locale}
+      background={c.paper}
+      backgroundClass="sk-paper"
+    >
+      <Container style={{ maxWidth: 520, padding: "48px 24px 40px" }}>
+        <Section>
+          <Logo theme={theme} color={c.heading} />
+        </Section>
+        <Section style={gap}>
+          <Heading
+            as="h1"
+            className="sk-heading"
+            style={{
+              margin: 0,
+              fontFamily: theme.fontHeading,
+              fontSize: 22,
+              lineHeight: "30px",
+              fontWeight: 600,
+              color: c.heading,
+            }}
+          >
+            {ct.title}
+          </Heading>
+          {ct.intro ? (
+            <Text className="sk-text" style={{ margin: "10px 0 0", fontSize: 15, color: c.text }}>
+              {ct.intro}
+            </Text>
+          ) : null}
+        </Section>
+        {ct.team ? (
+          <Section style={gap}>
+            <Text className="sk-text" style={{ margin: 0, fontSize: 15, color: c.text }}>
+              <strong className="sk-heading" style={{ fontWeight: 600, color: c.heading }}>
+                {ct.team.name}
+              </strong>
+              {ct.team.detail ? (
+                <span className="sk-muted" style={{ color: c.muted }}>
+                  {" · "}
+                  {ct.team.detail}
+                </span>
+              ) : null}
+            </Text>
+          </Section>
+        ) : null}
+        {ct.steps?.length ? (
+          <Section style={gap}>
+            {ct.steps.map((s) => (
+              <Row key={s.n} style={{ marginBottom: 12 }}>
+                <Column style={{ width: 28, verticalAlign: "top" }}>
+                  <Text
+                    className="sk-brand-ink"
+                    style={{ margin: 0, fontFamily: MONO, fontSize: 13, color: c.brandInk }}
+                  >
+                    {s.n}.
+                  </Text>
+                </Column>
+                <Column style={{ verticalAlign: "top" }}>
+                  <Text
+                    className="sk-heading"
+                    style={{ margin: 0, fontSize: 15, fontWeight: 600, color: c.heading }}
+                  >
+                    {s.title}
+                  </Text>
+                  <Text
+                    className="sk-muted"
+                    style={{ margin: 0, fontSize: 14, lineHeight: "20px", color: c.muted }}
+                  >
+                    {s.text}
+                  </Text>
+                </Column>
+              </Row>
+            ))}
+          </Section>
+        ) : null}
+        {ct.code ? (
+          <Section style={gap}>
+            <Text
+              className="sk-surface sk-heading sk-line"
+              style={{
+                display: "inline-block",
+                margin: 0,
+                padding: "10px 16px",
+                border: `1px solid ${c.line}`,
+                borderRadius: r,
+                backgroundColor: c.surface,
+                fontFamily: MONO,
+                fontSize: 24,
+                lineHeight: "32px",
+                fontWeight: 600,
+                letterSpacing: 4,
+                fontVariantNumeric: "tabular-nums",
+                color: c.heading,
+              }}
+            >
+              {ct.code}
+            </Text>
+            {ct.expiry ? (
+              <Text
+                className="sk-muted"
+                style={{ margin: "10px 0 0", fontSize: 14, lineHeight: "20px", color: c.muted }}
+              >
+                {ct.expiry}
+              </Text>
+            ) : null}
+          </Section>
+        ) : null}
+        {ct.button ? (
+          <Section style={gap}>
+            <Button
+              href={ct.button.url}
+              className="sk-brand"
+              style={{
+                padding: "10px 20px",
+                borderRadius: r,
+                backgroundColor: c.brand,
+                color: c.brandFg,
+                fontSize: 15,
+                lineHeight: "24px",
+                fontWeight: 600,
+                textDecoration: "none",
+              }}
+            >
+              {ct.button.label}
+            </Button>
+            {ct.fallback ? (
+              <Fallback url={ct.button.url} label={ct.fallback} muted={c.muted} ink={c.brandInk} />
+            ) : null}
+          </Section>
+        ) : null}
+        {ct.rows?.length ? (
+          <Section style={gap}>
+            {ct.rowsTitle ? (
+              <Text
+                className="sk-heading"
+                style={{
+                  margin: 0,
+                  fontSize: 13,
+                  lineHeight: "20px",
+                  fontWeight: 600,
+                  color: c.heading,
+                }}
+              >
+                {ct.rowsTitle}
+              </Text>
+            ) : null}
+            {ct.rows.map((row) => (
+              <Text
+                key={row.label}
+                className="sk-muted"
+                style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: c.muted }}
+              >
+                {rowText(row, locale)}
+              </Text>
+            ))}
+          </Section>
+        ) : null}
+        {ct.note ? (
+          <Section style={gap}>
+            <Text
+              className="sk-muted"
+              style={{ margin: 0, fontSize: 14, lineHeight: "20px", color: c.muted }}
+            >
+              {ct.note}
+            </Text>
+          </Section>
+        ) : null}
+        <Section style={gap}>
+          <Hr className="sk-line" style={{ margin: 0, borderColor: c.line, borderTopWidth: 1 }} />
+          <Text
+            className="sk-muted"
+            style={{ margin: "16px 0 0", fontSize: 12, lineHeight: "18px", color: c.muted }}
+          >
+            {footerLine(theme)}
+          </Text>
+          <Text
+            className="sk-muted"
+            style={{ margin: "4px 0 0", fontSize: 12, lineHeight: "18px", color: c.muted }}
+          >
+            {ct.reason}
+          </Text>
+        </Section>
+      </Container>
+    </Shell>
+  );
+}

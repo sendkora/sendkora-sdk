@@ -1,0 +1,63 @@
+{
+  "name": "@sendkora/templates",
+  "version": "0.2.0",
+  "description": "Five email layouts for React Email (letter, card, ticket, console, editorial) in your app's colours and fonts, with verification code, magic link, password reset, invitation and welcome contents in English and French.",
+  "keywords": [
+    "email",
+    "email-templates",
+    "react-email",
+    "transactional-email",
+    "sendkora",
+    "magic-link",
+    "otp",
+    "better-auth"
+  ],
+  "license": "MIT",
+  "author": "Aetrix Lab",
+  "homepage": "https://github.com/sendkora/sendkora-sdk/tree/main/packages/templates#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sendkora/sendkora-sdk.git",
+    "directory": "packages/templates"
+  },
+  "bugs": {
+    "url": "https://github.com/sendkora/sendkora-sdk/issues"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src/models",
+    "assets",
+    "NOTICE.md",
+    "llms.txt",
+    "integrate.md"
+  ],
+  "scripts": {
+    "build": "tsdown src/index.ts --format esm --dts --no-fixed-extension && bun ../../scripts/copy-agent-docs.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-email": ">=6"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@sendkora/core": "workspace:*",
+    "@types/react": "^19.3.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-email": "^6.11.21"
+  }
+}

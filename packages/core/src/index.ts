@@ -16,4 +16,4 @@ export type { SendAttachment, SendError, SendErrorName, SendInput } from "./mess
 export * from "./store.ts";
 export * from "./types.ts";
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";

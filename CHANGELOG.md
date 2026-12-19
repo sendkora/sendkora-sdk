@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.2.0 (2026-12-19)
+
+Two new packages, `@sendkora/templates` and `@sendkora/cli`; `@sendkora/core` and
+`@sendkora/prisma` move to 0.2.0 with them.
+
+### @sendkora/templates
+
+- Five email layouts, each picked by its id: `letter`, `card`, `ticket`, `console`, `editorial`.
+- Five ready contents (verification code, magic link, password reset, invitation, welcome) and a
+  free one, in English and French, with `copy` to change any text.
+- `createEmails(config)` and `defineConfig()`: the theme (name and brand colour at least) gives
+  the button text, dark-mode colours and tint, checked for contrast. No theme is an error, so an
+  app's email never carries the Sendkora brand.
+- Tables only, light and dark mode, a plain-text version and a fallback link under every button.
+- `catalog` lists the models and contents for agents; `Shell`, `Logo`, `Fallback` and `palette`
+  build your own model.
+
+### @sendkora/cli
+
+- `sendkora templates [--json]`, `use <id>` (writes `sendkora.config.ts` with the colours, radius
+  and fonts read from the app's CSS), `add <id>` (copies a model into the app), `preview` (every
+  content to Mailpit) and `doctor`.
+
+### @sendkora/core
+
+- The `react` field renders with `react-email` 6 (the single package) when
+  `@react-email/render` is not installed.
+
+### Gallery
+
+- A static gallery of every model with every content, light and dark, on GitHub Pages; the README
+  images come from it.
+
 ## 0.1.0 (2026-12-19)
 
 First release of `@sendkora/core` and `@sendkora/prisma`.

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { createElement } from "react";
-import { createSendkora } from "../src/client.ts";
+import { createSendkora, renderLoader } from "../src/client.ts";
 import type { SendInput } from "../src/message.ts";
 import { testProvider } from "../src/providers/test.ts";
 import { ProviderError } from "../src/types.ts";
@@ -104,6 +104,22 @@ describe("send", () => {
     await mail.send({ ...rest, react: createElement("p", null, "Your code: 482913") });
     expect(mail.outbox[0]?.html).toContain("482913");
     expect(mail.outbox[0]?.text).toContain("Your code: 482913");
+  });
+
+  test("missing dependency message names react-email", async () => {
+    const saved = renderLoader.load;
+    renderLoader.load = async () => null;
+    try {
+      const mail = createSendkora({ mode: "test" });
+      const { text, ...rest } = valid;
+      const { error } = await mail.send({ ...rest, react: createElement("p", null, "Hi") });
+      expect(error?.name).toBe("missing_dependency");
+      expect(error?.message).toBe(
+        "Install react-email (or @react-email/render) to send `react` emails.",
+      );
+    } finally {
+      renderLoader.load = saved;
+    }
   });
 });
 

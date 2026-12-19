@@ -1,6 +1,6 @@
 {
   "name": "@sendkora/core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Send email from TypeScript servers through ZeptoMail, Amazon SES, Emailit, Brevo, Mailgun or SMTP, with failover, signed webhooks and Mailpit in development.",
   "keywords": [
     "email",
@@ -102,12 +102,14 @@
     "aws4fetch": "^1.0.20",
     "nodemailer": "^10.6.7",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-email": "^6.11.21"
   },
   "peerDependencies": {
     "@react-email/render": ">=1",
     "aws4fetch": ">=1.0.17",
-    "nodemailer": ">=6.9"
+    "nodemailer": ">=6.9",
+    "react-email": ">=6"
   },
   "peerDependenciesMeta": {
     "@react-email/render": {
@@ -117,6 +119,9 @@
       "optional": true
     },
     "nodemailer": {
+      "optional": true
+    },
+    "react-email": {
       "optional": true
     }
   }
