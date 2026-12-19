@@ -12,9 +12,14 @@ function canImportTs(): boolean {
 export async function loadConfig(path: string, command: string): Promise<SendkoraConfig> {
   if (/\.m?ts$/.test(path) && !canImportTs())
     throw new Error(
-      `Loading sendkora.config.ts needs Bun or Node 22.18+. Run: bunx --bun sendkora ${command}`,
+      `Loading sendkora.config.ts needs Bun or Node 22.18+. Run: bunx --bun @sendkora/cli ${command}`,
     );
-  const mod = (await import(pathToFileURL(path).href)) as { default?: SendkoraConfig };
+  let mod: { default?: SendkoraConfig };
+  try {
+    mod = (await import(pathToFileURL(path).href)) as { default?: SendkoraConfig };
+  } catch (error) {
+    throw explainLoadError(error, command, Boolean(process.versions.bun));
+  }
   if (!mod.default)
     throw new Error(`${path} has no default export: export default defineConfig({ ... }).`);
   return mod.default;
@@ -25,5 +30,16 @@ export function emailsDir(path: string | null): string {
   if (!path) return "emails";
   return (
     /\bemailsDir\s*:\s*["'`]([^"'`\n]+)["'`]/.exec(readFileSync(path, "utf8"))?.[1] ?? "emails"
+  );
+}
+
+/** Node strips types but cannot import a copied `.tsx` model (no JSX, no extensionless imports). */
+export function explainLoadError(error: unknown, command: string, isBun: boolean): unknown {
+  const code = (error as { code?: unknown } | null)?.code;
+  if (isBun || (code !== "ERR_MODULE_NOT_FOUND" && code !== "ERR_UNKNOWN_FILE_EXTENSION"))
+    return error;
+  return new Error(
+    `Node cannot load sendkora.config.ts with a copied model (.tsx). Run: bunx --bun @sendkora/cli ${command}`,
+    { cause: error },
   );
 }

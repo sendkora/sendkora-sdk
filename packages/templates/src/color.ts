@@ -31,9 +31,10 @@ export function contrastRatio(a: Hex, b: Hex): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/** White or ink, whichever reads better on `bg`. */
+/** White or ink, whichever reads better on `bg`; pure black on the mid tones where neither reaches 4.5:1. */
 export function readableOn(bg: Hex): Hex {
-  return contrastRatio(bg, WHITE) >= contrastRatio(bg, INK) ? WHITE : INK;
+  const best = contrastRatio(bg, WHITE) >= contrastRatio(bg, INK) ? WHITE : INK;
+  return contrastRatio(bg, best) >= 4.5 ? best : "#000000";
 }
 
 /** Mixes `a` towards `b` by `t` (0 → a, 1 → b). */

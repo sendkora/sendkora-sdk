@@ -7,7 +7,7 @@ const MODELS = ["letter", "card", "ticket", "console", "editorial"];
 
 test("gallery has every model and content", () => {
   const index = readFileSync(join(gallery, "index.html"), "utf8");
-  for (const id of MODELS) expect(index).toContain(`bunx sendkora use ${id}`);
+  for (const id of MODELS) expect(index).toContain(`bunx @sendkora/cli use ${id}`);
   expect(statSync(join(gallery, "index.html")).size).toBeLessThan(100_000);
   const files = MODELS.flatMap((m) =>
     readdirSync(join(gallery, "e", m)).map((f) => join(gallery, "e", m, f)),

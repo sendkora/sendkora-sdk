@@ -22,7 +22,7 @@ Server only, ESM, Node 20.19+ or Bun. One entry point per provider (`@sendkora/c
 - `@sendkora/core`: `createSendkora`, `memoryStore`, `defineProvider`, `ProviderError`; providers at `/zeptomail`, `/ses`, `/emailit`, `/brevo`, `/mailgun`, `/smtp`, `/test`; `runStoreContract` at `/testing`
 - `@sendkora/prisma`: `prismaStore(prisma)` and `schema.prisma`
 - `@sendkora/templates`: `createEmails(config)`, `defineConfig`, `catalog`, `models` (`letter`, `card`, `ticket`, `console`, `editorial`) and the building blocks `Shell`, `Logo`, `Fallback`
-- `@sendkora/cli`: `sendkora templates [--json]`, `use <id>` (writes `sendkora.config.ts`, theme read from the CSS), `add <id>`, `preview`, `doctor`
+- `@sendkora/cli`, run with `bunx @sendkora/cli <command>`: `templates [--json]`, `use <id>` (writes `sendkora.config.ts`, theme read from the CSS), `add <id>`, `preview`, `doctor`
 
 ## Optional
 

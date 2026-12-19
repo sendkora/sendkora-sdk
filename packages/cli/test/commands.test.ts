@@ -106,6 +106,6 @@ describe("sendkora templates", () => {
 
   test("lists the models with their command", async () => {
     const { out } = await cli(["templates"], process.cwd());
-    for (const m of catalog.models) expect(out).toContain(`sendkora use ${m.id}`);
+    for (const m of catalog.models) expect(out).toContain(`bunx @sendkora/cli use ${m.id}`);
   });
 });

@@ -20,7 +20,7 @@ const { data, error } = await mail.send({
 | [`@sendkora/core`](packages/core)           | Client, providers, routes and failover, webhooks, domains, modes      |
 | [`@sendkora/prisma`](packages/prisma)       | The log, events, suppressions and stats in your database, with Prisma |
 | [`@sendkora/templates`](packages/templates) | Five email layouts drawn in your app's colours, fonts and logo        |
-| [`@sendkora/cli`](packages/cli)             | `sendkora use card`: pick a layout, preview it in Mailpit             |
+| [`@sendkora/cli`](packages/cli)             | `bunx @sendkora/cli use card`: pick a layout, preview it in Mailpit   |
 
 ## Email layouts
 
@@ -37,7 +37,7 @@ fonts and logo.
 | ![console](gallery/images/console.png) | ![editorial](gallery/images/editorial.png) |
 
 ```sh
-bunx sendkora use card
+bunx @sendkora/cli use card
 ```
 
 Every model with every content, light and dark, in four brands:

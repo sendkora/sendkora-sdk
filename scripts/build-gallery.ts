@@ -158,7 +158,7 @@ const cards = catalog.models
     <div class="name"><h2>${esc(m.name.fr)}</h2><code class="id">${m.id}</code></div>
     <p>${esc(m.description.fr)}</p>
     <div class="cmdrow">
-      <code class="cmd"><span class="prompt" aria-hidden="true">$</span><span id="cmd-${m.id}">bunx sendkora use ${m.id}</span></code>
+      <code class="cmd"><span class="prompt" aria-hidden="true">$</span><span id="cmd-${m.id}">bunx @sendkora/cli use ${m.id}</span></code>
       <button type="button" data-copy="cmd-${m.id}" aria-label="Copier la commande du modèle ${esc(m.name.fr)}">Copier</button>
     </div>
   </div>
@@ -237,7 +237,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 2
   <section class="intro">
     <h1>Cinq modèles d'e-mail, à vos couleurs</h1>
     <p>Chaque modèle fixe l'en-tête, le corps, le pied de page et la place du logo. Sendkora le met aux couleurs et aux polices de votre app. Copiez sa commande pour la CLI, ou donnez son nom à votre agent.</p>
-    <p class="agent">Pour un agent : <code>bunx sendkora templates --json</code> liste les modèles et leurs contenus.</p>
+    <p class="agent">Pour un agent : <code>bunx @sendkora/cli templates --json</code> liste les modèles et leurs contenus.</p>
   </section>
   <form id="controls" aria-label="Réglages de l'aperçu">
     <fieldset><legend>Contenu</legend><div class="seg">${radios(
@@ -261,7 +261,7 @@ ${cards}
   <h2>Votre propre modèle</h2>
   <p>Partez du code d'un des cinq : il est copié dans <code>emails/</code> et vous le changez comme vous voulez. Un composant React Email écrit par vous s'envoie de la même façon.</p>
   <div class="cmdrow">
-    <code class="cmd"><span class="prompt" aria-hidden="true">$</span><span id="cmd-add">bunx sendkora add card</span></code>
+    <code class="cmd"><span class="prompt" aria-hidden="true">$</span><span id="cmd-add">bunx @sendkora/cli add card</span></code>
     <button type="button" data-copy="cmd-add" aria-label="Copier la commande pour copier un modèle">Copier</button>
   </div>
 </article>

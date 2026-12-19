@@ -42,9 +42,11 @@ export function Ticket({ theme, content: ct, locale }: ModelProps): ReactElement
                 <Logo theme={theme} color={c.heading} />
               </Column>
               <Column style={{ verticalAlign: "middle", textAlign: "right" }}>
-                <Text className="sk-muted" style={{ ...mono, color: c.muted }}>
-                  {ct.label}
-                </Text>
+                {ct.label ? (
+                  <Text className="sk-muted" style={{ ...mono, color: c.muted }}>
+                    {ct.label}
+                  </Text>
+                ) : null}
               </Column>
             </Row>
             <Heading

@@ -23,9 +23,11 @@ export function Editorial({ theme, content: ct, locale }: ModelProps): ReactElem
               <Logo theme={theme} color={c.heading} />
             </Column>
             <Column style={{ verticalAlign: "middle", textAlign: "right" }}>
-              <Text className="sk-muted" style={{ ...small, color: c.muted }}>
-                {ct.label}
-              </Text>
+              {ct.label ? (
+                <Text className="sk-muted" style={{ ...small, color: c.muted }}>
+                  {ct.label}
+                </Text>
+              ) : null}
             </Column>
           </Row>
           <Hr

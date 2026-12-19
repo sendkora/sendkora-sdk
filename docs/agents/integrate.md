@@ -44,8 +44,8 @@ The models are layouts (header, body, footer, logo); each one shows every conten
 step if the app keeps its own templates.
 
 ```sh
-bunx sendkora templates --json   # the five models, with what each looks like
-bunx sendkora use card           # writes sendkora.config.ts with the app's colours
+bunx @sendkora/cli templates --json   # the five models, with what each looks like
+bunx @sendkora/cli use card           # writes sendkora.config.ts with the app's colours
 ```
 
 - Use the model the owner named. If they named none, show them the gallery
@@ -56,11 +56,12 @@ bunx sendkora use card           # writes sendkora.config.ts with the app's colo
 - Build the emails once, next to the client: `const emails = createEmails(config)`, then
   `react: emails.verificationCode({ code })` in `mail.send()`. The contents and their fields are
   in `node_modules/@sendkora/templates/README.md`.
-- To change a model, copy it into the app: `bunx sendkora add card` writes `emails/card.tsx`; set
-  `template` in the config to the copied component.
-- `bunx sendkora preview` sends every content to Mailpit; `bunx sendkora doctor` checks the
-  config, the contrast of the colours, the logo and Mailpit. On Node older than 22.18, run them as
-  `bunx --bun sendkora ...`.
+- To change a model, copy it into the app: `bunx @sendkora/cli add card` writes `emails/card.tsx`; set
+  `template` in the config to the component it prints (`CardEmail`).
+- `bunx @sendkora/cli preview` sends every content to Mailpit; `bunx @sendkora/cli doctor` checks the
+  config, the contrast of the colours, the logo and Mailpit. Run them as
+  `bunx --bun @sendkora/cli ...` once the config imports a copied model (Node cannot load `.tsx`),
+  and on Node older than 22.18.
 
 ## 5. Replace each send
 
@@ -72,15 +73,18 @@ With Better Auth, the callbacks map to the ready contents:
 
 | Better Auth callback                                       | Content                                              |
 | ---------------------------------------------------------- | ---------------------------------------------------- |
-| `emailOTP` `sendVerificationOTP({ email, otp, type })`     | `verificationCode({ code: otp })`                    |
+| `emailOTP` `sendVerificationOTP({ email, otp, type })`     | `verificationCode({ code: otp, email })`             |
 | `magicLink` `sendMagicLink({ email, url, token })`         | `magicLink({ url })`                                 |
 | `emailAndPassword` `sendResetPassword({ user, url })`      | `resetPassword({ url })`                             |
 | `emailVerification` `sendVerificationEmail({ user, url })` | `custom({ title, button: { label, url } })`          |
 | `organization` `sendInvitationEmail(data)`                 | `invitation({ url, inviterName, teamName, role })`   |
 
-For an invitation, `inviterName` is `data.inviter.user.name`, `teamName` is
-`data.organization.name` and the app builds `url` from `data.id`. Keep the subject in the app's
-language; the content's `locale` follows the config.
+- `type` is `sign-in`, `email-verification` or `forget-password`, and the default text asks to
+  confirm an email address: for the other two, pass `copy: { title, intro }` with the right words.
+- For an invitation, `inviterName` is `data.inviter.user.name`, `teamName` is
+  `data.organization.name`, `email` is `data.email`, and the app builds `url` from `data.id`.
+  `data.role` is a key (`admin`): map it to the label users see before passing it as `role`.
+- Keep the subject in the app's language; the content's `locale` follows the config.
 
 ## 6. Add the webhook route
 
@@ -100,7 +104,7 @@ provider's console (core README, "Webhooks"); you cannot do that part.
 
 - Type check and tests pass.
 - In development, one email of each kind arrives in Mailpit (http://localhost:8025); with the
-  ready models, `bunx sendkora preview` sends them all.
+  ready models, `bunx @sendkora/cli preview` sends them all.
 - No key appears in a log line or an error shown to users.
 
 ## Rules

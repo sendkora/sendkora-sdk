@@ -10,7 +10,7 @@ export function templates(json: boolean, io: Io): number {
   const width = Math.max(...catalog.models.map((m) => m.id.length));
   for (const m of catalog.models) {
     io.out(`${m.id.padEnd(width)}  ${m.description.en}`);
-    io.out(`${" ".repeat(width)}  sendkora use ${m.id}`);
+    io.out(`${" ".repeat(width)}  bunx @sendkora/cli use ${m.id}`);
   }
   io.out("");
   io.out("Gallery: https://sendkora.github.io/sendkora-sdk/");

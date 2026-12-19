@@ -16,22 +16,24 @@ Before writing any code, read the full guide and follow it step by step:
 2. Install `@sendkora/core`, plus `@sendkora/prisma`, `@sendkora/templates` with `react` and
    `react-email`, `aws4fetch` or `nodemailer` when the app needs them.
 3. Create one client in server code, keys from the environment, routes in order of preference.
-4. For the ready layouts: `bunx sendkora templates --json`, then `bunx sendkora use <id>` with the
+4. For the ready layouts: `bunx @sendkora/cli templates --json`, then `bunx @sendkora/cli use <id>` with the
    model the owner chose (show them https://sendkora.github.io/sendkora-sdk/ if they have not).
    Check the theme it read from the CSS, add the logo as an https PNG, then
-   `createEmails(config)`. `bunx sendkora add <id>` copies a model into the app to change it.
+   `createEmails(config)`. `bunx @sendkora/cli add <id>` copies a model into the app to change it.
 5. Replace each send with `mail.send()`: check `error` instead of catching; keep idempotency keys
    on sends a retry could repeat.
 6. Replace the app's own emails with the ready contents. Better Auth:
-   - `sendVerificationOTP({ email, otp, type })` → `emails.verificationCode({ code: otp })`
+   - `sendVerificationOTP({ email, otp, type })` → `emails.verificationCode({ code: otp, email })`,
+     with `copy: { title, intro }` for the `sign-in` and `forget-password` types
    - `sendMagicLink({ email, url, token })` → `emails.magicLink({ url })`
    - `sendResetPassword({ user, url, token })` → `emails.resetPassword({ url })`
    - `sendInvitationEmail({ id, email, inviter, organization, role })` →
-     `emails.invitation({ url, inviterName: inviter.user.name, teamName: organization.name, role })`
+     `emails.invitation({ url, inviterName: inviter.user.name, teamName: organization.name, role })`,
+     with `role` mapped from its key to the label users see
 7. Add `POST /api/webhooks/:provider` passing the raw `Request` to `mail.webhooks.handle()`.
-8. Development through Mailpit (`bunx sendkora preview` sends every content), tests on
+8. Development through Mailpit (`bunx @sendkora/cli preview` sends every content), tests on
    `mail.outbox`.
-9. Check types, tests, `bunx sendkora doctor` and one email per kind in Mailpit; tell the owner
+9. Check types, tests, `bunx @sendkora/cli doctor` and one email per kind in Mailpit; tell the owner
    what to set in each provider's console.
 
 ## Moving from Resend

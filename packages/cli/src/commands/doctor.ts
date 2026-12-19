@@ -25,7 +25,8 @@ export async function doctor(io: Io): Promise<number> {
 
   const path = findConfig(io.cwd);
   let config: SendkoraConfig | undefined;
-  if (!path) line("!", "Configuration", "no sendkora.config.ts. Run: sendkora use <template>");
+  if (!path)
+    line("!", "Configuration", "no sendkora.config.ts. Run: bunx @sendkora/cli use <template>");
   else
     try {
       config = await loadConfig(path, "doctor");

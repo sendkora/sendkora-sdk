@@ -7,7 +7,7 @@ invitation, welcome) plus a free one, in English and French.
 - A **model** is a layout: header, body, footer and where the logo goes. Pick one by its id.
 - A **content** is what the email says. It is plain data, so any model can show any content.
 - Tables only, light and dark mode, a plain-text version, under 15 KB per email.
-- Copy a model into your app and change it: `bunx sendkora add card`.
+- Copy a model into your app and change it: `bunx @sendkora/cli add card`.
 
 ## Install
 
@@ -54,7 +54,7 @@ await mail.send({
 });
 ```
 
-`bunx sendkora use card` writes the config for you and reads your brand colour, radius and fonts
+`bunx @sendkora/cli use card` writes the config for you and reads your brand colour, radius and fonts
 from your CSS variables (`--primary`, `--radius`, `--font-sans`).
 
 The theme is required: an app's email never carries the Sendkora brand by mistake. Only `name` and
@@ -89,6 +89,9 @@ See every model with every content, light and dark, in the
 | `welcome`          | `url`                            | `userName`, `steps`                                     |
 | `custom`           | `title`                          | `intro`, `code`, `button`, `rows`, `steps`, `note`      |
 
+`requestedAt`, `device` and `location` describe the request: `ticket` and `console` show them,
+`letter`, `card` and `editorial` leave them out to stay short.
+
 Every content takes `copy` to replace any of its texts:
 
 ```ts
@@ -107,12 +110,12 @@ A model is a React component that receives `{ theme, content, locale }`. Copy on
 it, or pass your own:
 
 ```sh
-bunx sendkora add ticket   # writes emails/ticket.tsx
+bunx @sendkora/cli add ticket   # writes emails/ticket.tsx, exporting TicketEmail
 ```
 
 ```ts
-import { Ticket } from "./emails/ticket";
-export default defineConfig({ template: Ticket, theme: { name: "Nuvia", brand: "#1D4ED8" } });
+import { TicketEmail } from "./emails/ticket";
+export default defineConfig({ template: TicketEmail, theme: { name: "Nuvia", brand: "#1D4ED8" } });
 ```
 
 The building blocks the models use (`Shell`, `Logo`, `Fallback`, `palette`) are exported too.

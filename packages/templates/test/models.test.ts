@@ -71,6 +71,12 @@ for (const [name, model] of Object.entries(MODELS)) {
       });
     }
 
+    test("a custom email with a title only has no empty paragraph or lone marker", async () => {
+      const { html, text } = await renderBoth(model, "custom", { title: "Hello" });
+      expect(html).not.toMatch(/<p[^>]*>\s*(›\s*)?<\/p>/);
+      expect(text).not.toMatch(/^\s*›\s*$/m);
+    });
+
     test("escapes text that looks like HTML", async () => {
       const { html } = await renderBoth(model, "invitation", {
         ...examples.fr.invitation,

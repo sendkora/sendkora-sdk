@@ -33,9 +33,11 @@ export function Console({ theme, content: ct, locale }: ModelProps): ReactElemen
           </Row>
         </Section>
         <Section style={gap}>
-          <Text style={{ ...mono, fontSize: 13, lineHeight: "20px", color: d.accent }}>
-            {`› ${ct.label}`}
-          </Text>
+          {ct.label ? (
+            <Text style={{ ...mono, fontSize: 13, lineHeight: "20px", color: d.accent }}>
+              {`› ${ct.label}`}
+            </Text>
+          ) : null}
           <Heading
             as="h1"
             style={{

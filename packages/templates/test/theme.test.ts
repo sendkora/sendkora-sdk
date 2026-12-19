@@ -54,6 +54,14 @@ describe("colours", () => {
     expect(readableOn("#1D4ED8")).toBe("#FFFFFF");
     expect(readableOn("#F2B13A")).toBe("#0A0A0A");
   });
+
+  test("readableOn reaches 4.5:1 on mid greys, where neither white nor ink does", () => {
+    for (let v = 0x60; v <= 0x90; v++) {
+      const h = v.toString(16).padStart(2, "0");
+      const bg = `#${h}${h}${h}` as const;
+      expect(contrastRatio(bg, readableOn(bg))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 });
 
 describe("sendkoraTheme and palette", () => {
