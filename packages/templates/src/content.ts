@@ -205,6 +205,7 @@ export function welcome(p: WelcomeProps, c: ContentContext): EmailContent {
       intro: s.intro,
       steps: (p.steps ?? s.steps).map((step, i) => ({ n: String(i + 1), ...step })),
       button: { label: s.button(app), url: p.url },
+      fallback: STRINGS[c.locale].fallback,
       note: s.note,
       reason: s.reason(app),
     },

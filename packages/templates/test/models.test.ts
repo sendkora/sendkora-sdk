@@ -1,0 +1,88 @@
+import { describe, expect, test } from "bun:test";
+import { createElement } from "react";
+import { render } from "react-email";
+import { type ContentContext, type ContentId, contents, examples } from "../src/content.ts";
+import { Letter } from "../src/models/letter.tsx";
+import type { Model } from "../src/shell.tsx";
+import { defineTheme, sendkoraTheme, type Theme } from "../src/theme.ts";
+
+const MODELS: Record<string, Model> = { letter: Letter };
+
+const IDS = Object.keys(contents) as ContentId[];
+
+const MINIMAL: Record<ContentId, object> = {
+  "verification-code": { code: "1234" },
+  "magic-link": { url: "https://app.example.com/l" },
+  "reset-password": { url: "https://app.example.com/r" },
+  invitation: { url: "https://app.example.com/i", inviterName: "Awa", teamName: "Lumière" },
+  welcome: { url: "https://app.example.com" },
+  custom: { title: "Bonjour" },
+};
+
+async function renderBoth(
+  model: Model,
+  id: ContentId,
+  props: object,
+  theme: Theme = sendkoraTheme,
+) {
+  const ctx: ContentContext = { theme, locale: "fr", timeZone: "Africa/Porto-Novo" };
+  const build = contents[id] as (
+    p: object,
+    c: ContentContext,
+  ) => ReturnType<typeof contents.custom>;
+  const content = build(props, ctx);
+  const element = createElement(model, { theme, content, locale: "fr" });
+  return { content, html: await render(element), text: await render(element, { plainText: true }) };
+}
+
+for (const [name, model] of Object.entries(MODELS)) {
+  describe(`${name} model`, () => {
+    for (const id of IDS) {
+      test(`${id}: email-safe html with its text version`, async () => {
+        const { content, html, text } = await renderBoth(model, id, examples.fr[id]);
+        expect(html).not.toMatch(/display:\s*flex|display:\s*grid|position:\s*absolute/i);
+        expect(new TextEncoder().encode(html).length).toBeLessThan(60_000);
+        expect(html).toContain('name="color-scheme"');
+        expect(html).toContain('lang="fr"');
+        expect(text.toLowerCase()).toContain(content.title.toLowerCase());
+        if (content.code) {
+          expect(html).toMatch(/482 913|482913/);
+          expect(text).toMatch(/482 913|482913/);
+        }
+        if (content.button) {
+          expect(html).toContain(`>${content.button.url}<`);
+          expect(text).toContain(content.button.url);
+        }
+      });
+
+      test(`${id}: minimal props leave no empty value`, async () => {
+        const { html, text } = await renderBoth(model, id, MINIMAL[id]);
+        for (const output of [html, text]) expect(output).not.toMatch(/undefined|\bnull\b|NaN/);
+      });
+    }
+
+    test("escapes text that looks like HTML", async () => {
+      const { html } = await renderBoth(model, "invitation", {
+        ...examples.fr.invitation,
+        teamName: "<b>R&D</b>",
+      });
+      expect(html).toContain("&lt;b&gt;R&amp;D&lt;/b&gt;");
+      expect(html).not.toContain("<b>R&D");
+    });
+
+    test("without a logo, a square mark with the initial stands in", async () => {
+      const theme = defineTheme({ name: "Nuvia", brand: "#1D4ED8" });
+      const { html } = await renderBoth(model, "welcome", examples.fr.welcome, theme);
+      expect(html).not.toContain("<img");
+      expect(html).toMatch(/>N<\//);
+      expect(html).toContain("Nuvia");
+    });
+
+    test("with a logo, the dark version waits for dark mode", async () => {
+      const { html } = await renderBoth(model, "welcome", examples.fr.welcome);
+      expect(html).toContain("sendkora-logo-color.png");
+      expect(html).toContain("sendkora-logo-ondark.png");
+      expect(html).toContain("prefers-color-scheme: dark");
+    });
+  });
+}
