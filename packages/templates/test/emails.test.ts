@@ -6,6 +6,7 @@ import { catalog, createEmails, type SendkoraConfig } from "../src/emails.tsx";
 import type { Model } from "../src/shell.tsx";
 
 const theme = { name: "Nuvia", brand: "#1D4ED8" };
+const Mine: Model = ({ content }) => createElement("p", null, `mine: ${content.title}`);
 
 describe("createEmails", () => {
   test("renders with the app's theme, never the Sendkora brand", async () => {
@@ -28,7 +29,6 @@ describe("createEmails", () => {
   });
 
   test("an app's own model is used", async () => {
-    const Mine: Model = ({ content }) => createElement("p", null, `mine: ${content.title}`);
     const emails = createEmails({ template: Mine, theme });
     expect(await render(emails.custom({ title: "Hello" }))).toContain("mine: Hello");
   });
