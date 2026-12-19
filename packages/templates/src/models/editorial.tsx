@@ -176,12 +176,9 @@ export function Editorial({ theme, content: ct, locale }: ModelProps): ReactElem
                       className="sk-muted"
                       style={{ ...small, marginTop: 10, color: c.muted, overflowWrap: "anywhere" }}
                     >
-                      {`${ct.fallback} `}
-                      <Link
-                        href={ct.button.url}
-                        className="sk-muted"
-                        style={{ color: c.muted, wordBreak: "break-all" }}
-                      >
+                      {ct.fallback}
+                      <br />
+                      <Link href={ct.button.url} className="sk-muted" style={{ color: c.muted }}>
                         {ct.button.url}
                       </Link>
                     </Text>

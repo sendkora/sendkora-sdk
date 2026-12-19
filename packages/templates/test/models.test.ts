@@ -108,3 +108,21 @@ describe("console model", () => {
     }
   });
 });
+
+describe("dark mode", () => {
+  // Body copies its background onto an inner cell without its class; a table inside must carry both.
+  const BACKDROP: Record<string, string> = {
+    letter: "sk-paper",
+    card: "sk-canvas",
+    ticket: "sk-canvas",
+    editorial: "sk-paper",
+  };
+  for (const [name, cls] of Object.entries(BACKDROP)) {
+    test(`${name}: the page background can be repainted`, async () => {
+      const { html } = await renderBoth(MODELS[name] as Model, "welcome", examples.fr.welcome);
+      expect(html).toMatch(
+        new RegExp(`<table[^>]*class="${cls}"[^>]*style="[^"]*background-color:#`),
+      );
+    });
+  }
+});

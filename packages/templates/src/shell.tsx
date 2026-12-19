@@ -87,7 +87,11 @@ export function Shell({
           lineHeight: "24px",
         }}
       >
-        {children}
+        {/* Body copies its style onto an inner cell but not its class: this section carries both,
+            so the dark-mode rule can repaint the background. */}
+        <Section className={backgroundClass} style={{ backgroundColor: background }}>
+          {children}
+        </Section>
       </Body>
     </Html>
   );

@@ -228,7 +228,7 @@ export function Ticket({ theme, content: ct, locale }: ModelProps): ReactElement
                 {ct.note ? (
                   <Text
                     className="sk-muted"
-                    style={{ ...small, marginTop: receipt.length ? 8 : 0, color: c.muted }}
+                    style={{ ...small, marginTop: receipt.length ? 16 : 0, color: c.muted }}
                   >
                     {ct.note}
                   </Text>
