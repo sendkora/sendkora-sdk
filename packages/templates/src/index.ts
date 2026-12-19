@@ -21,6 +21,15 @@ export {
   type WelcomeProps,
   welcome,
 } from "./content.ts";
+export {
+  catalog,
+  createEmails,
+  defineConfig,
+  type EmailOptions,
+  type ModelId,
+  models,
+  type SendkoraConfig,
+} from "./emails.tsx";
 export { formatDateTime, groupCode } from "./format.ts";
 export { Card } from "./models/card.tsx";
 export { Console } from "./models/console.tsx";
