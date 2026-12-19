@@ -7,7 +7,7 @@
       "!.superpowers",
       "!docs",
       "!skills/**/*.md",
-      "!packages/core/integrate.md",
+      "!packages/*/integrate.md",
       "!packages/cli/test/fixtures",
       "!packages/cli/test/tmp-*",
       "!gallery"

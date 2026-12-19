@@ -1,6 +1,6 @@
 {
   "name": "@sendkora/cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Pick a Sendkora email layout, read your app's colours from its CSS, copy a model into your app and preview every email in Mailpit.",
   "keywords": [
     "email",
@@ -26,15 +26,17 @@
     "sendkora": "./dist/bin.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "llms.txt",
+    "integrate.md"
   ],
   "scripts": {
-    "build": "tsdown src/bin.ts --format esm --no-fixed-extension",
+    "build": "tsdown src/bin.ts --format esm --no-fixed-extension && bun ../../scripts/copy-agent-docs.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@sendkora/templates": "workspace:*",
-    "@sendkora/core": "workspace:*"
+    "@sendkora/templates": "workspace:^",
+    "@sendkora/core": "workspace:^"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",

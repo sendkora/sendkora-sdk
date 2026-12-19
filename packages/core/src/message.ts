@@ -25,7 +25,7 @@ export type SendInput = {
   subject: string;
   html?: string;
   text?: string;
-  /** A React Email element, rendered with @react-email/render (install it to use this field). */
+  /** A React Email element, rendered with react-email (or @react-email/render): install one to use this field. */
   react?: unknown;
   headers?: Record<string, string>;
   attachments?: SendAttachment[];

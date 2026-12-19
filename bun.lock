@@ -14,7 +14,7 @@
     },
     "packages/cli": {
       "name": "@sendkora/cli",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "bin": {
         "sendkora": "./dist/bin.js",
       },
@@ -30,7 +30,7 @@
     },
     "packages/core": {
       "name": "@sendkora/core",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "devDependencies": {
         "@react-email/render": "^2.3.2",
         "@types/nodemailer": "^8.0.2",
@@ -57,7 +57,7 @@
     },
     "packages/prisma": {
       "name": "@sendkora/prisma",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "devDependencies": {
         "@sendkora/core": "workspace:*",
       },
@@ -67,7 +67,7 @@
     },
     "packages/templates": {
       "name": "@sendkora/templates",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "devDependencies": {
         "@sendkora/core": "workspace:*",
         "@types/react": "^19.3.4",

@@ -15,14 +15,38 @@ const { data, error } = await mail.send({
 
 ## Packages
 
-| Package                               | What it does                                                          |
-| ------------------------------------- | --------------------------------------------------------------------- |
-| [`@sendkora/core`](packages/core)     | Client, providers, routes and failover, webhooks, domains, modes      |
-| [`@sendkora/prisma`](packages/prisma) | The log, events, suppressions and stats in your database, with Prisma |
+| Package                                     | What it does                                                          |
+| ------------------------------------------- | --------------------------------------------------------------------- |
+| [`@sendkora/core`](packages/core)           | Client, providers, routes and failover, webhooks, domains, modes      |
+| [`@sendkora/prisma`](packages/prisma)       | The log, events, suppressions and stats in your database, with Prisma |
+| [`@sendkora/templates`](packages/templates) | Five email layouts drawn in your app's colours, fonts and logo        |
+| [`@sendkora/cli`](packages/cli)             | `sendkora use card`: pick a layout, preview it in Mailpit             |
+
+## Email layouts
+
+Five models, each with a verification code, a magic link, a password reset, an invitation and a
+welcome email, in English and French. Pick one by its id; it takes your brand colour, radius,
+fonts and logo.
+
+| letter                               | card                             | ticket                               |
+| ------------------------------------ | -------------------------------- | ------------------------------------ |
+| ![letter](gallery/images/letter.png) | ![card](gallery/images/card.png) | ![ticket](gallery/images/ticket.png) |
+
+| console                                | editorial                                  |
+| -------------------------------------- | ------------------------------------------ |
+| ![console](gallery/images/console.png) | ![editorial](gallery/images/editorial.png) |
+
+```sh
+bunx sendkora use card
+```
+
+Every model with every content, light and dark, in four brands:
+[the gallery](https://sendkora.github.io/sendkora-sdk/).
 
 ## Guides
 
 - [Getting started](packages/core/README.md)
+- [Email layouts](packages/templates/README.md)
 - [Moving from Resend](docs/migration/resend.md)
 - [For coding agents](docs/agents/integrate.md)
 

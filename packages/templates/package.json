@@ -1,6 +1,6 @@
 {
   "name": "@sendkora/templates",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Five email layouts for React Email (letter, card, ticket, console, editorial) in your app's colours and fonts, with verification code, magic link, password reset, invitation and welcome contents in English and French.",
   "keywords": [
     "email",
@@ -35,10 +35,12 @@
     "dist",
     "src/models",
     "assets",
-    "NOTICE.md"
+    "NOTICE.md",
+    "llms.txt",
+    "integrate.md"
   ],
   "scripts": {
-    "build": "tsdown src/index.ts --format esm --dts --no-fixed-extension",
+    "build": "tsdown src/index.ts --format esm --dts --no-fixed-extension && bun ../../scripts/copy-agent-docs.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "peerDependencies": {

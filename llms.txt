@@ -3,6 +3,7 @@
 > TypeScript SDK to send email through ZeptoMail, Amazon SES, Emailit, Brevo, Mailgun or SMTP,
 > with failover between providers, signed webhooks, a log and stats in the app's own database,
 > React Email, and Mailpit in development. Resend-shaped API: `send()` returns `{ data, error }`.
+> Five email layouts drawn in the app's colours, picked by id with the `sendkora` CLI.
 
 Server only, ESM, Node 20.19+ or Bun. One entry point per provider (`@sendkora/core/ses`…).
 `createSendkora()` throws when neither `mode` nor `NODE_ENV` is set.
@@ -10,6 +11,8 @@ Server only, ESM, Node 20.19+ or Bun. One entry point per provider (`@sendkora/c
 ## Docs
 
 - [Core README](https://github.com/sendkora/sendkora-sdk/blob/main/packages/core/README.md): install, sending, modes, providers, webhooks, domains, store, security
+- [Templates](https://github.com/sendkora/sendkora-sdk/blob/main/packages/templates/README.md): models, contents, theme, your own model
+- [Gallery](https://sendkora.github.io/sendkora-sdk/): every model with every content, light and dark
 - [Prisma store](https://github.com/sendkora/sendkora-sdk/blob/main/packages/prisma/README.md): models, migration, stats, purge
 - [Integration guide for agents](https://github.com/sendkora/sendkora-sdk/blob/main/docs/agents/integrate.md): step by step, with the rules
 - [Moving from Resend](https://github.com/sendkora/sendkora-sdk/blob/main/docs/migration/resend.md): field and webhook mapping
@@ -18,6 +21,8 @@ Server only, ESM, Node 20.19+ or Bun. One entry point per provider (`@sendkora/c
 
 - `@sendkora/core`: `createSendkora`, `memoryStore`, `defineProvider`, `ProviderError`; providers at `/zeptomail`, `/ses`, `/emailit`, `/brevo`, `/mailgun`, `/smtp`, `/test`; `runStoreContract` at `/testing`
 - `@sendkora/prisma`: `prismaStore(prisma)` and `schema.prisma`
+- `@sendkora/templates`: `createEmails(config)`, `defineConfig`, `catalog`, `models` (`letter`, `card`, `ticket`, `console`, `editorial`) and the building blocks `Shell`, `Logo`, `Fallback`
+- `@sendkora/cli`: `sendkora templates [--json]`, `use <id>` (writes `sendkora.config.ts`, theme read from the CSS), `add <id>`, `preview`, `doctor`
 
 ## Optional
 

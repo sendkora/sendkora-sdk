@@ -36,7 +36,7 @@ const { data, error } = await mail.send({ ...payload, idempotencyKey: "order-1" 
 | `from`, `to`, `cc`, `bcc`      | The same                                                           |
 | `replyTo`                      | The same                                                           |
 | `subject`, `html`, `text`      | The same                                                           |
-| `react`                        | The same (install `@react-email/render`)                           |
+| `react`                        | The same (install `react-email`)                                 |
 | `headers`, `tags`              | The same                                                           |
 | `attachments[].content`        | The same: bytes or base64                                          |
 | `attachments[].path` (a URL)   | Not supported: download the file and pass its bytes                |
