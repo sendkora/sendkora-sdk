@@ -84,13 +84,25 @@ const errorOf = (name: SendError["name"], statusCode: number, message: string): 
   error: { name, message, statusCode },
 });
 
-async function renderReact(element: unknown): Promise<{ html: string; text: string } | null> {
-  let render: (node: unknown, options?: { plainText?: boolean }) => Promise<string>;
-  try {
-    ({ render } = (await import("@react-email/render")) as unknown as { render: typeof render });
-  } catch {
-    return null;
+type Render = (node: unknown, options?: { plainText?: boolean }) => Promise<string>;
+
+// React Email 6 ships everything in `react-email`; older apps still have `@react-email/render`.
+async function loadRender(): Promise<Render | null> {
+  for (const load of [() => import("@react-email/render"), () => import("react-email")]) {
+    try {
+      const { render } = (await load()) as unknown as { render?: Render };
+      if (render) return render;
+    } catch {}
   }
+  return null;
+}
+
+/** Internal: tests swap the loader; not exported from the package. */
+export const renderLoader = { load: loadRender };
+
+async function renderReact(element: unknown): Promise<{ html: string; text: string } | null> {
+  const render = await renderLoader.load();
+  if (!render) return null;
   return { html: await render(element), text: await render(element, { plainText: true }) };
 }
 
@@ -147,7 +159,7 @@ export function createSendkora(options: SendkoraOptions) {
         return errorOf(
           "missing_dependency",
           500,
-          "Install @react-email/render to send `react` emails.",
+          "Install react-email (or @react-email/render) to send `react` emails.",
         );
       prepared = { ...input, html: input.html ?? rendered.html, text: input.text ?? rendered.text };
     }
