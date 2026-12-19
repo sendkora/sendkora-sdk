@@ -11,6 +11,8 @@ export const fr: Strings = {
   location: "Lieu",
   time: "Heure",
   yourCode: "Votre code",
+  teamLabel: "équipe",
+  codeLabel: "code",
   address: "Adresse",
   verificationCode: {
     label: "Code de vérification",

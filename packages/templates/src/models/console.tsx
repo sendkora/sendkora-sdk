@@ -1,0 +1,204 @@
+import type { ReactElement } from "react";
+import { Button, Column, Container, Heading, Row, Section, Text } from "react-email";
+import { STRINGS } from "../content.ts";
+import { Fallback, footerLine, Logo, MONO, type ModelProps, Shell } from "../shell.tsx";
+import { palette } from "../theme.ts";
+
+const PANEL = "#141416";
+const EDGE = "#27272A";
+
+/** console: dark in every client, monospaced labels, the accent marks the steps. */
+export function Console({ theme, content: ct, locale }: ModelProps): ReactElement {
+  const d = palette(theme, "dark");
+  const t = STRINGS[locale];
+  const r = theme.radius;
+  const mono = { margin: 0, fontFamily: MONO, fontSize: 12, lineHeight: "18px" };
+  const rows = ct.rows?.length ? ct.rows : undefined;
+  const meta = rows ? [] : (ct.meta ?? []);
+  const panel = Boolean(ct.code || ct.team || rows || ct.steps?.length);
+  const gap = { paddingTop: 28 };
+  return (
+    <Shell theme={theme} content={ct} locale={locale} scheme="dark-first" background={d.canvas}>
+      <Container style={{ maxWidth: 520, padding: "40px 24px" }}>
+        <Section>
+          <Row>
+            <Column style={{ verticalAlign: "middle" }}>
+              <Logo theme={theme} color={d.heading} onDark />
+            </Column>
+            {theme.domain ? (
+              <Column style={{ verticalAlign: "middle", textAlign: "right" }}>
+                <Text style={{ ...mono, color: d.muted }}>{theme.domain}</Text>
+              </Column>
+            ) : null}
+          </Row>
+        </Section>
+        <Section style={gap}>
+          <Text style={{ ...mono, fontSize: 13, lineHeight: "20px", color: d.accent }}>
+            {`› ${ct.label}`}
+          </Text>
+          <Heading
+            as="h1"
+            style={{
+              margin: "8px 0 0",
+              fontFamily: theme.fontHeading,
+              fontSize: 24,
+              lineHeight: "32px",
+              fontWeight: 600,
+              color: d.heading,
+            }}
+          >
+            {ct.title}
+          </Heading>
+          {ct.intro ? (
+            <Text style={{ margin: "8px 0 0", fontSize: 15, color: d.text }}>{ct.intro}</Text>
+          ) : null}
+        </Section>
+        {panel ? (
+          <Section style={gap}>
+            <Section
+              style={{
+                padding: 20,
+                border: `1px solid ${EDGE}`,
+                borderRadius: r,
+                backgroundColor: PANEL,
+              }}
+            >
+              {ct.team ? (
+                <Section style={{ paddingBottom: 16 }}>
+                  <Text style={{ ...mono, color: d.muted }}>{t.teamLabel}</Text>
+                  <Text style={{ margin: 0, fontSize: 15, fontWeight: 600, color: d.heading }}>
+                    {ct.team.name}
+                  </Text>
+                  {ct.team.detail ? (
+                    <Text style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: d.muted }}>
+                      {ct.team.detail}
+                    </Text>
+                  ) : null}
+                </Section>
+              ) : null}
+              {ct.steps?.length ? (
+                <Section style={{ paddingBottom: 4 }}>
+                  {ct.steps.map((s) => (
+                    <Row key={s.n} style={{ marginBottom: 12 }}>
+                      <Column style={{ width: 36, verticalAlign: "top" }}>
+                        <Text
+                          style={{ ...mono, fontSize: 13, lineHeight: "24px", color: d.accent }}
+                        >
+                          {`[${s.n}]`}
+                        </Text>
+                      </Column>
+                      <Column style={{ verticalAlign: "top" }}>
+                        <Text
+                          style={{ margin: 0, fontSize: 15, fontWeight: 600, color: d.heading }}
+                        >
+                          {s.title}
+                        </Text>
+                        <Text
+                          style={{ margin: 0, fontSize: 14, lineHeight: "20px", color: d.muted }}
+                        >
+                          {s.text}
+                        </Text>
+                      </Column>
+                    </Row>
+                  ))}
+                </Section>
+              ) : null}
+              {ct.code ? (
+                <Section style={{ paddingBottom: rows ? 16 : 0 }}>
+                  <Text style={{ ...mono, color: d.muted }}>{t.codeLabel}</Text>
+                  <Text
+                    style={{
+                      margin: "4px 0",
+                      fontFamily: MONO,
+                      fontSize: 32,
+                      lineHeight: "40px",
+                      fontWeight: 600,
+                      letterSpacing: 4,
+                      fontVariantNumeric: "tabular-nums",
+                      color: d.heading,
+                    }}
+                  >
+                    {ct.code}
+                  </Text>
+                  {ct.expiry ? <Text style={{ ...mono, color: d.muted }}>{ct.expiry}</Text> : null}
+                </Section>
+              ) : null}
+              {rows ? (
+                <Section>
+                  {ct.rowsTitle ? (
+                    <Text style={{ ...mono, marginBottom: 6, color: d.muted }}>{ct.rowsTitle}</Text>
+                  ) : null}
+                  {rows.map((row) => (
+                    <Row key={row.label}>
+                      <Column style={{ width: 96, verticalAlign: "top" }}>
+                        <Text style={{ ...mono, color: d.muted }}>{row.label}</Text>
+                      </Column>
+                      <Column style={{ verticalAlign: "top" }}>
+                        <Text style={{ ...mono, color: d.heading }}>{row.value}</Text>
+                      </Column>
+                    </Row>
+                  ))}
+                </Section>
+              ) : null}
+            </Section>
+          </Section>
+        ) : null}
+        {ct.button ? (
+          <Section style={gap}>
+            <Button
+              href={ct.button.url}
+              style={{
+                padding: "12px 24px",
+                borderRadius: r,
+                backgroundColor: d.brand,
+                color: d.brandFg,
+                fontSize: 15,
+                lineHeight: "24px",
+                fontWeight: 600,
+                textDecoration: "none",
+              }}
+            >
+              {ct.button.label}
+            </Button>
+            {ct.fallback ? (
+              <Fallback
+                url={ct.button.url}
+                label={ct.fallback}
+                muted={d.muted}
+                ink={d.brandInk}
+                dark
+              />
+            ) : null}
+          </Section>
+        ) : null}
+        {meta.length ? (
+          <Section style={gap}>
+            {meta.map((row) => (
+              <Row key={row.label} style={{ marginBottom: 6 }}>
+                <Column style={{ width: 112, verticalAlign: "top" }}>
+                  <Text style={{ ...mono, color: d.muted }}>{row.label}</Text>
+                </Column>
+                <Column style={{ verticalAlign: "top" }}>
+                  <Text style={{ ...mono, color: d.text }}>{row.value}</Text>
+                </Column>
+              </Row>
+            ))}
+          </Section>
+        ) : null}
+        {ct.note ? (
+          <Section style={gap}>
+            <Text style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: d.muted }}>
+              {ct.note}
+            </Text>
+          </Section>
+        ) : null}
+        <Section style={gap}>
+          <Section style={{ borderTop: `1px solid ${EDGE}`, paddingTop: 16 }}>
+            <Text style={{ ...mono, color: d.muted }}>{footerLine(theme)}</Text>
+            <Text style={{ ...mono, marginTop: 4, color: d.muted }}>{ct.reason}</Text>
+          </Section>
+        </Section>
+      </Container>
+    </Shell>
+  );
+}

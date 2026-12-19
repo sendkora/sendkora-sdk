@@ -39,6 +39,7 @@ function darkCss(theme: Theme): string {
     `.sk-brand-fill{background-color:${d.brand}!important}`,
     `.sk-accent{background-color:${d.accent}!important;border-color:${d.accent}!important}`,
     `.sk-accent-ink{color:${d.accent}!important}`,
+    `.sk-accent-rule{border-color:${d.accent}!important}`,
     ".sk-logo-light{display:none!important}",
     ".sk-logo-dark{display:block!important;max-height:none!important;overflow:visible!important}",
   ].join("")}}`;

@@ -3,12 +3,20 @@ import { createElement } from "react";
 import { render } from "react-email";
 import { type ContentContext, type ContentId, contents, examples } from "../src/content.ts";
 import { Card } from "../src/models/card.tsx";
+import { Console } from "../src/models/console.tsx";
+import { Editorial } from "../src/models/editorial.tsx";
 import { Letter } from "../src/models/letter.tsx";
 import { Ticket } from "../src/models/ticket.tsx";
 import type { Model } from "../src/shell.tsx";
 import { defineTheme, sendkoraTheme, type Theme } from "../src/theme.ts";
 
-const MODELS: Record<string, Model> = { letter: Letter, card: Card, ticket: Ticket };
+const MODELS: Record<string, Model> = {
+  letter: Letter,
+  card: Card,
+  ticket: Ticket,
+  console: Console,
+  editorial: Editorial,
+};
 
 const IDS = Object.keys(contents) as ContentId[];
 
@@ -82,9 +90,21 @@ for (const [name, model] of Object.entries(MODELS)) {
 
     test("with a logo, the dark version waits for dark mode", async () => {
       const { html } = await renderBoth(model, "welcome", examples.fr.welcome);
+      expect(html).toContain("sendkora-logo-ondark.png");
+      if (name === "console") return; // always dark: only the dark logo, no media query
       expect(html).toContain("sendkora-logo-color.png");
       expect(html).toContain("sendkora-logo-ondark.png");
       expect(html).toContain("prefers-color-scheme: dark");
     });
   });
 }
+
+describe("console model", () => {
+  test("is dark in every client, without pure black or pure white", async () => {
+    for (const id of IDS) {
+      const { html } = await renderBoth(Console, id, examples.fr[id]);
+      expect(html.toUpperCase()).not.toMatch(/#000000|#FFFFFF/);
+      expect(html).toMatch(/name="color-scheme" content="dark"/);
+    }
+  });
+});

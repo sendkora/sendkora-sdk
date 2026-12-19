@@ -11,6 +11,8 @@ export const en = {
   time: "Time",
   address: "Address",
   yourCode: "Your code",
+  teamLabel: "team",
+  codeLabel: "code",
   verificationCode: {
     label: "Verification code",
     title: "Your verification code",

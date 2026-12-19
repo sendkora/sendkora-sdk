@@ -23,6 +23,8 @@ export {
 } from "./content.ts";
 export { formatDateTime, groupCode } from "./format.ts";
 export { Card } from "./models/card.tsx";
+export { Console } from "./models/console.tsx";
+export { Editorial } from "./models/editorial.tsx";
 export { Letter } from "./models/letter.tsx";
 export { Ticket } from "./models/ticket.tsx";
 export {
