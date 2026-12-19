@@ -2,11 +2,13 @@ import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { render } from "react-email";
 import { type ContentContext, type ContentId, contents, examples } from "../src/content.ts";
+import { Card } from "../src/models/card.tsx";
 import { Letter } from "../src/models/letter.tsx";
+import { Ticket } from "../src/models/ticket.tsx";
 import type { Model } from "../src/shell.tsx";
 import { defineTheme, sendkoraTheme, type Theme } from "../src/theme.ts";
 
-const MODELS: Record<string, Model> = { letter: Letter };
+const MODELS: Record<string, Model> = { letter: Letter, card: Card, ticket: Ticket };
 
 const IDS = Object.keys(contents) as ContentId[];
 

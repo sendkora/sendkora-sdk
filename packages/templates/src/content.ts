@@ -85,7 +85,8 @@ export type CustomProps = Copyable &
     label?: string;
   };
 
-const STRINGS: Record<Locale, Strings> = { en, fr };
+/** Every text of the emails, by language. */
+export const STRINGS: Record<Locale, Strings> = { en, fr };
 
 // Optional details become rows only when given: an email never shows an empty line.
 function rows(items: [string, string | undefined][]): EmailRow[] | undefined {

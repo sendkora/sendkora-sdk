@@ -10,6 +10,7 @@ export const fr: Strings = {
   device: "Appareil",
   location: "Lieu",
   time: "Heure",
+  yourCode: "Votre code",
   address: "Adresse",
   verificationCode: {
     label: "Code de vérification",

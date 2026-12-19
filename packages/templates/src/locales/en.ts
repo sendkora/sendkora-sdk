@@ -10,6 +10,7 @@ export const en = {
   location: "Location",
   time: "Time",
   address: "Address",
+  yourCode: "Your code",
   verificationCode: {
     label: "Verification code",
     title: "Your verification code",

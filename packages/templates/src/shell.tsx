@@ -99,10 +99,17 @@ export interface LogoProps {
   color: string;
   /** Always use the dark-background logo (console). */
   onDark?: boolean;
+  center?: boolean;
 }
 
 /** The app's logo, or a square with its initial and its name when it has none. */
-export function Logo({ theme, height = 24, color, onDark = false }: LogoProps): ReactElement {
+export function Logo({
+  theme,
+  height = 24,
+  color,
+  onDark = false,
+  center = false,
+}: LogoProps): ReactElement {
   const logo = theme.logo;
   if (logo) {
     const width = Math.round((logo.width * height) / logo.height);
@@ -114,7 +121,7 @@ export function Logo({ theme, height = 24, color, onDark = false }: LogoProps): 
         width={width}
         height={height}
         className={className}
-        style={{ display: "block", border: 0, ...style }}
+        style={{ display: "block", border: 0, margin: center ? "0 auto" : undefined, ...style }}
       />
     );
     if (onDark) return image(logo.srcDark ?? logo.src);
@@ -134,7 +141,7 @@ export function Logo({ theme, height = 24, color, onDark = false }: LogoProps): 
   }
   const p = palette(theme, onDark ? "dark" : "light");
   return (
-    <Row style={{ width: "auto" }}>
+    <Row align={center ? "center" : undefined} style={{ width: "auto" }}>
       <Column style={{ width: height }}>
         <Text
           className={onDark ? undefined : "sk-brand"}

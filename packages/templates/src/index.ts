@@ -15,13 +15,16 @@ export {
   magicLink,
   type ResetPasswordProps,
   resetPassword,
+  STRINGS,
   type VerificationCodeProps,
   verificationCode,
   type WelcomeProps,
   welcome,
 } from "./content.ts";
 export { formatDateTime, groupCode } from "./format.ts";
+export { Card } from "./models/card.tsx";
 export { Letter } from "./models/letter.tsx";
+export { Ticket } from "./models/ticket.tsx";
 export {
   Fallback,
   type FallbackProps,
