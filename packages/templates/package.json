@@ -33,6 +33,7 @@
   },
   "files": [
     "dist",
+    "src/models",
     "assets",
     "NOTICE.md"
   ],

@@ -8,7 +8,8 @@
       "!docs",
       "!skills/**/*.md",
       "!packages/core/integrate.md",
-      "!packages/cli/test/fixtures"
+      "!packages/cli/test/fixtures",
+      "!packages/cli/test/tmp-*"
     ]
   },
   "formatter": { "indentStyle": "space", "lineWidth": 100 },

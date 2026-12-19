@@ -6,3 +6,4 @@ dist
 packages/core/llms.txt
 packages/core/integrate.md
 .release/
+packages/cli/test/tmp-*

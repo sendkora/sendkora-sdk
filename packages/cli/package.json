@@ -33,9 +33,11 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@sendkora/templates": "workspace:*"
+    "@sendkora/templates": "workspace:*",
+    "@sendkora/core": "workspace:*"
   },
   "devDependencies": {
+    "@types/react": "^19.3.4",
     "react": "^19.3.1",
     "react-email": "^6.11.21"
   },
