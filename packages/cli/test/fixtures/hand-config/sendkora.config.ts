@@ -2,7 +2,7 @@ import { defineConfig } from "@sendkora/templates";
 
 // Our brand, written by hand.
 export default defineConfig({
-  template: "letter",
+  template: 'letter',
   theme: {
     name: "Baobab",
     brand: "#2F6B3A",

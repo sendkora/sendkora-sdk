@@ -8,7 +8,7 @@
       "!docs",
       "!skills/**/*.md",
       "!packages/core/integrate.md",
-      "!packages/cli/test/fixtures/**/*.css"
+      "!packages/cli/test/fixtures"
     ]
   },
   "formatter": { "indentStyle": "space", "lineWidth": 100 },
