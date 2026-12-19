@@ -29,11 +29,13 @@
         "@react-email/render": ">=1",
         "aws4fetch": ">=1.0.17",
         "nodemailer": ">=6.9",
+        "react-email": ">=6",
       },
       "optionalPeers": [
         "@react-email/render",
         "aws4fetch",
         "nodemailer",
+        "react-email",
       ],
     },
     "packages/prisma": {
@@ -44,6 +46,18 @@
       },
       "peerDependencies": {
         "@sendkora/core": "workspace:^",
+      },
+    },
+    "packages/templates": {
+      "name": "@sendkora/templates",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@types/react": "^19.3.4",
+        "react-dom": "^19.3.1",
+      },
+      "peerDependencies": {
+        "react": "^19.3.1",
+        "react-email": "^6.11.21",
       },
     },
   },
@@ -193,6 +207,8 @@
     "@sendkora/core": ["@sendkora/core@workspace:packages/core"],
 
     "@sendkora/prisma": ["@sendkora/prisma@workspace:packages/prisma"],
+
+    "@sendkora/templates": ["@sendkora/templates@workspace:packages/templates"],
 
     "@socket.io/component-emitter": ["@socket.io/component-emitter@3.1.2", "", {}, "sha512-9BCxFwvbGg/RsZK9tjXd8s4UcwR0MWeFQ1XEKIQVVvAGJyINdrqKMcTRyLoK8Rse1GjzLV9cwjWV1olXRWEXVA=="],
 
