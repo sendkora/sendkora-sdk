@@ -1,4 +1,4 @@
-export { contrastRatio, type Hex, readableOn } from "./color.ts";
+export { contrastRatio, type Hex, parseHex, readableOn } from "./color.ts";
 export {
   type ContentContext,
   type ContentId,

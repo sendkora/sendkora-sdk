@@ -1,0 +1,48 @@
+{
+  "name": "@sendkora/cli",
+  "version": "0.1.0",
+  "description": "Pick a Sendkora email layout, read your app's colours from its CSS, copy a model into your app and preview every email in Mailpit.",
+  "keywords": [
+    "email",
+    "cli",
+    "react-email",
+    "email-templates",
+    "sendkora",
+    "mailpit"
+  ],
+  "license": "MIT",
+  "author": "Aetrix Lab",
+  "homepage": "https://github.com/sendkora/sendkora-sdk/tree/main/packages/cli#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sendkora/sendkora-sdk.git",
+    "directory": "packages/cli"
+  },
+  "bugs": {
+    "url": "https://github.com/sendkora/sendkora-sdk/issues"
+  },
+  "type": "module",
+  "bin": {
+    "sendkora": "./dist/bin.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown src/bin.ts --format esm --no-fixed-extension",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@sendkora/templates": "workspace:*"
+  },
+  "devDependencies": {
+    "react": "^19.3.1",
+    "react-email": "^6.11.21"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
