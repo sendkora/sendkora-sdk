@@ -293,10 +293,11 @@ export function createStore(db: Any, t: SendkoraTables): Store {
       const tenant = given || undefined;
       const where = and(eq(P.address, lower), tenantIs(P.tenant, tenant), eq(P.category, category));
       const updatedAt = new Date();
-      // Looked up first, like suppressions: a unique index lets two app-wide (NULL) rows in.
+      // Looked up first, like suppressions. A unique index lets two app-wide (NULL) rows in when
+      // two first writes meet: every matching row is updated, so a duplicate never disagrees.
       const replace = async () => {
         const found = await one(db.select({ id: P.id }).from(P).where(where));
-        if (found) await db.update(P).set({ subscribed, updatedAt }).where(eq(P.id, found.id));
+        if (found) await db.update(P).set({ subscribed, updatedAt }).where(where);
         return Boolean(found);
       };
       if (await replace()) return;

@@ -21,8 +21,12 @@ export type PreferencesOptions = {
   categories: PreferenceCategory[];
   /** The app's unsubscribe page: links add `?token=…`; https in production. */
   unsubscribeUrl: string;
-  /** Signs the links: 32 characters at least, kept secret like a password. */
-  secret: string;
+  /**
+   * Signs the links: 32 characters at least, kept secret like a password. To change it without
+   * breaking the links already sent, pass `[newSecret, oldSecret]`: links are signed with the
+   * first and read with any.
+   */
+  secret: string | string[];
 };
 
 /** Who a link is for. */
@@ -90,6 +94,7 @@ export function preferencesProblem(
   production: boolean,
 ): string | null {
   if (!Array.isArray(options.categories)) return "`preferences.categories` must be an array.";
+  const secrets = [options.secret].flat();
   const seen = new Set<string>();
   for (const category of options.categories) {
     if (!ID.test(category?.id ?? ""))
@@ -98,8 +103,14 @@ export function preferencesProblem(
     seen.add(category.id);
     if (category.kind !== "transactional" && category.kind !== "marketing")
       return `The preference category "${category.id}" needs a kind: "transactional" or "marketing".`;
+    // Mail apps show an unsubscribe button on every marketing email: it must work.
+    if (category.kind === "marketing" && category.required)
+      return `The marketing category "${category.id}" cannot be required: people must be able to unsubscribe from marketing.`;
   }
-  if (typeof options.secret !== "string" || options.secret.length < MIN_SECRET)
+  if (
+    !secrets.length ||
+    secrets.some((each) => typeof each !== "string" || each.length < MIN_SECRET)
+  )
     return `\`preferences.secret\` must be at least ${MIN_SECRET} characters: it signs the unsubscribe links.`;
   let url: URL;
   try {
@@ -133,6 +144,14 @@ const json = (status: number, body: unknown) =>
 export function createPreferences(options: PreferencesOptions, store: Store) {
   const categories = new Map(options.categories.map((category) => [category.id, category]));
   const optional = () => options.categories.filter((category) => !category.required);
+  const secrets = [options.secret].flat();
+  const read = async (token: string) => {
+    for (const secret of secrets) {
+      const subject = await readToken(secret, token);
+      if (subject) return subject;
+    }
+    return null;
+  };
 
   function category(id: string): PreferenceCategory | undefined {
     return categories.get(id);
@@ -143,7 +162,7 @@ export function createPreferences(options: PreferencesOptions, store: Store) {
     if (subject.category !== undefined && !categories.has(subject.category))
       throw new Error(`Unknown preference category "${subject.category}".`);
     const link = new URL(options.unsubscribeUrl);
-    link.searchParams.set("token", await signToken(options.secret, subject));
+    link.searchParams.set("token", await signToken(secrets[0] as string, subject));
     return link.toString();
   }
 
@@ -187,7 +206,7 @@ export function createPreferences(options: PreferencesOptions, store: Store) {
 
   /** The preference center of a link's person, or null for a bad token. */
   async function get(token: string): Promise<PreferenceState | null> {
-    const subject = await readToken(options.secret, token);
+    const subject = await read(token);
     return subject ? state(subject) : null;
   }
 
@@ -196,7 +215,7 @@ export function createPreferences(options: PreferencesOptions, store: Store) {
     token: string,
     changes: FormData | Record<string, boolean>,
   ): Promise<PreferenceState | null> {
-    const subject = await readToken(options.secret, token);
+    const subject = await read(token);
     if (!subject) return null;
     await save(subject, changes instanceof FormData ? fromForm(changes) : changes);
     return state(subject);
@@ -204,19 +223,29 @@ export function createPreferences(options: PreferencesOptions, store: Store) {
 
   /**
    * The POST of the unsubscribe page: a mail app's one-click request (200), or the preference
-   * center's form, saved, then sent back to the page with `saved=1` (303).
+   * center's form, saved, then sent back with `saved=1` (303) to `redirectTo`, the
+   * `unsubscribeUrl` by default. Built from the configuration, never from the request's own
+   * address, which a proxy may have changed.
    */
-  async function handle(request: Request): Promise<Response> {
+  async function handle(
+    request: Request,
+    { redirectTo }: { redirectTo?: string } = {},
+  ): Promise<Response> {
     if (request.method !== "POST") return json(405, { error: "Use POST." });
-    const address = new URL(request.url);
-    const subject = await readToken(options.secret, address.searchParams.get("token") ?? "");
+    const token = new URL(request.url).searchParams.get("token") ?? "";
+    const subject = await read(token);
     if (!subject) return json(400, { error: "This link is not valid." });
     const form = await request.formData().catch(() => null);
     if (form?.has("category")) {
       await save(subject, fromForm(form));
-      address.searchParams.set("saved", "1");
-      return new Response(null, { status: 303, headers: { location: address.toString() } });
+      const back = new URL(redirectTo ?? options.unsubscribeUrl, options.unsubscribeUrl);
+      back.searchParams.set("token", token);
+      back.searchParams.set("saved", "1");
+      return new Response(null, { status: 303, headers: { location: back.toString() } });
     }
+    // RFC 8058: the one-click body, and nothing else, unsubscribes.
+    if (form?.get("List-Unsubscribe") !== "One-Click")
+      return json(400, { error: "Send the form of the page, or List-Unsubscribe=One-Click." });
     const off = subject.category
       ? [subject.category]
       : optional()

@@ -80,7 +80,8 @@ export function createWebhookHandler(
             });
           }
           const category = applied.email?.category;
-          if (event.type === "unsubscribed" && category && optional(category)) {
+          // Not on a retry: it would undo a resubscribe made since the first delivery.
+          if (fresh && event.type === "unsubscribed" && category && optional(category)) {
             const tenant = applied.email?.tenant;
             await store.setPreference({
               address: event.recipient,

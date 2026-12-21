@@ -2,9 +2,16 @@
 
 ## 0.3.0: preferences and unsubscribe (2026-12-21)
 
-Every package moves to 0.3.0; `@sendkora/react` is new. **Needs a migration**: the stores have a
-fifth table, `sendkora_preferences` (Prisma: copy the `SendkoraPreference` model; Drizzle:
-`drizzle-kit generate` picks up `sendkoraPreferences`).
+Every package moves to 0.3.0; `@sendkora/react` is new.
+
+**Breaking:**
+
+- The stores have a fifth table, `sendkora_preferences` (Prisma: copy the `SendkoraPreference`
+  model; Drizzle: `drizzle-kit generate` picks up `sendkoraPreferences`). Run the migration even
+  without `preferences`: `store.recipient()` reads the table.
+- A `Store` of your own needs `preferences()` and `setPreference()`, and `recipient()` returns
+  `preferences` too.
+- `SkippedRecipient.reason` can be `"preference"`.
 
 ### @sendkora/core
 
@@ -15,10 +22,13 @@ fifth table, `sendkora_preferences` (Prisma: copy the `SendkoraPreference` model
   tenant's choice wins over the app-wide one. With `preferences`, a marketing email needs a
   category.
 - Marketing emails carry `List-Unsubscribe` and `List-Unsubscribe-Post` (RFC 8058, one click),
-  with a link signed with HMAC-SHA-256. Links do not expire.
+  with a link signed with HMAC-SHA-256. Links do not expire; `secret: [new, old]` rotates the
+  secret without breaking them. A marketing category cannot be `required`.
 - `mail.preferences`: `url()`, `get(token)`, `update(token, changes)` and `handle(request)` for
-  the unsubscribe page (one-click POST, or the page's form then a redirect).
-- An `unsubscribed` webhook event (Brevo, Mailgun) turns off the email's category.
+  the unsubscribe page (one-click POST, or the page's form then a redirect to `unsubscribeUrl` or
+  `redirectTo`).
+- An `unsubscribed` webhook event (Brevo, Mailgun) turns off the email's category, once: a
+  retried webhook does not undo a later resubscribe.
 - `Store` gains `preferences()` and `setPreference()`; `recipient()` also returns the
   preferences; `purge()` keeps them. `runStoreContract` checks them.
 - Production warns when a marketing route runs without `preferences`.

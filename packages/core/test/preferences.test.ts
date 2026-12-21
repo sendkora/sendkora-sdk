@@ -313,3 +313,99 @@ describe("mail.preferences", () => {
     expect(rows[0]?.subscribed).toBe(false);
   });
 });
+
+describe("review fixes", () => {
+  test("redirects a form post to the configured page, not the address the server saw", async () => {
+    const { mail } = setup();
+    const url = (await mail.preferences?.url({ address: "b@y.io" })) as string;
+    const internal = url.replace("https://app.test", "http://10.0.0.5:3000");
+    const form = new FormData();
+    form.append("category", "digest");
+    const answer = await mail.preferences?.handle(
+      new Request(internal, { method: "POST", body: form }),
+    );
+    const location = new URL(answer?.headers.get("location") as string);
+    expect(location.origin + location.pathname).toBe(URL_BASE);
+    expect(location.searchParams.get("token")).toBe(tokenOf(url));
+    const custom = await mail.preferences?.handle(
+      new Request(internal, { method: "POST", body: form }),
+      { redirectTo: "/settings/emails" },
+    );
+    expect(custom?.headers.get("location")).toStartWith("https://app.test/settings/emails?token=");
+  });
+
+  test("a post that is neither one click nor a form changes nothing", async () => {
+    const { store, mail } = setup();
+    const url = (await mail.preferences?.url({
+      address: "b@y.io",
+      category: "product-news",
+    })) as string;
+    const answer = await mail.preferences?.handle(
+      new Request(url, { method: "POST", body: new FormData() }),
+    );
+    expect(answer?.status).toBe(400);
+    expect(await store.preferences({ addresses: ["b@y.io"] })).toEqual([]);
+  });
+
+  test("refuses a required marketing category", () => {
+    expect(() =>
+      setup({
+        preferences: {
+          categories: [{ id: "promo", kind: "marketing", required: true }],
+          unsubscribeUrl: URL_BASE,
+          secret: SECRET,
+        },
+      }),
+    ).toThrow(/marketing/);
+  });
+
+  test("a retried unsubscribed webhook does not undo a later resubscribe", async () => {
+    const { store, mail } = setup();
+    const { data } = await mail.send(news);
+    const webhook = () =>
+      mail.webhooks.handle(
+        new Request("https://app.test/webhooks/test", {
+          method: "POST",
+          headers: { authorization: "Bearer w" },
+          body: JSON.stringify([
+            {
+              type: "unsubscribed",
+              emailId: data?.id,
+              recipient: "b@y.io",
+              occurredAt: "2026-12-21T10:00:00.000Z",
+              dedupeKey: "u1",
+            },
+          ]),
+        }),
+      );
+    await webhook();
+    await store.setPreference({ address: "b@y.io", category: "product-news", subscribed: true });
+    await webhook();
+    const rows = await store.preferences({ addresses: ["b@y.io"], category: "product-news" });
+    expect(rows[0]?.subscribed).toBe(true);
+  });
+
+  test("reads links signed with an older secret, signs with the first", async () => {
+    const old = "o".repeat(32);
+    const token = await signToken(old, { address: "b@y.io" });
+    const { mail } = setup({
+      preferences: {
+        categories: [{ id: "news", kind: "marketing" }],
+        unsubscribeUrl: URL_BASE,
+        secret: [SECRET, old],
+      },
+    });
+    expect((await mail.preferences?.get(token))?.address).toBe("b@y.io");
+    const fresh = tokenOf((await mail.preferences?.url({ address: "b@y.io" })) as string);
+    expect(await readToken(SECRET, fresh)).not.toBeNull();
+    expect(() =>
+      setup({
+        preferences: {
+          categories: [],
+          unsubscribeUrl: URL_BASE,
+          secret: [SECRET, "short"],
+        },
+      }),
+    ).toThrow(/secret/);
+  });
+});

@@ -26,6 +26,7 @@ type Delegate = {
   findFirst(args: AnyArgs): Promise<AnyArgs | null>;
   findMany(args?: AnyArgs): Promise<AnyArgs[]>;
   update(args: AnyArgs): Promise<AnyArgs>;
+  updateMany(args: AnyArgs): Promise<{ count: number }>;
   deleteMany(args: AnyArgs): Promise<{ count: number }>;
 };
 export type PrismaLike = {
@@ -234,12 +235,10 @@ export function prismaStore(prisma: PrismaLike): Store {
     async setPreference({ address, tenant, category, subscribed }) {
       const where = { address: address.toLowerCase(), ...tenantIs(tenant || undefined), category };
       const data = { subscribed, updatedAt: new Date() };
-      // Looked up first, like suppressions: a unique index lets two app-wide (NULL) rows in.
-      const replace = async () => {
-        const found = await db.sendkoraPreference.findFirst({ where });
-        if (found) await db.sendkoraPreference.update({ where: { id: found.id }, data });
-        return Boolean(found);
-      };
+      // Looked up first, like suppressions. A unique index lets two app-wide (NULL) rows in when
+      // two first writes meet: every matching row is updated, so a duplicate never disagrees.
+      const replace = async () =>
+        (await db.sendkoraPreference.updateMany({ where, data })).count > 0;
       if (await replace()) return;
       try {
         await db.sendkoraPreference.create({ data: { ...where, ...data } });

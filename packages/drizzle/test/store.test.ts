@@ -65,3 +65,22 @@ describe("D1's limit of 100 bound parameters per query", () => {
     expect(most).toBeLessThanOrEqual(100);
   });
 });
+
+describe("app-wide preferences written twice at once", () => {
+  test("a later choice replaces every duplicate row", async () => {
+    const ddl = await generateSQLiteMigration(
+      await generateSQLiteDrizzleJson({}),
+      await generateSQLiteDrizzleJson(schema),
+    );
+    const sqlite = new Database(":memory:");
+    for (const statement of ddl) sqlite.run(statement);
+    const db = drizzle(sqlite, { schema });
+    // What two concurrent first writes leave: NULL tenants pass the unique index.
+    const row = { address: "b@y.io", category: "news", subscribed: false, updatedAt: new Date() };
+    await db.insert(schema.sendkoraPreferences).values([row, row]);
+    const store = schema.drizzleStore(db);
+    await store.setPreference({ address: "b@y.io", category: "news", subscribed: true });
+    const rows = await store.preferences({ addresses: ["b@y.io"], category: "news" });
+    expect(rows.map((each) => each.subscribed)).toEqual([true, true]);
+  });
+});

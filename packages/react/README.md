@@ -44,6 +44,12 @@ export async function UnsubscribePage({ searchParams }) {
 export const POST = (request: Request) => mail.preferences.handle(request);
 ```
 
+The form posts to the page's own address. Where a page and a POST handler cannot share an
+address (Next.js App Router: `page.tsx` and `route.ts`), make `unsubscribeUrl` a route handler
+that redirects its GET to the page and answers its POST with `mail.preferences.handle(request,
+{ redirectTo: "/unsubscribe" })`, and give the components `action={unsubscribeUrlWithToken}`.
+The same goes for the page behind `manageUrl`: its form needs that POST handler too.
+
 `Unsubscribe` asks before turning the link's category off (mail scanners open links, so a visit
 changes nothing), then confirms and offers to subscribe again. A link made without a category,
 or a category the app does not declare, shows the preference center.

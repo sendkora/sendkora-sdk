@@ -184,6 +184,11 @@ function fakePrisma(): PrismaLike {
         Object.assign(row, structuredClone(data));
         return structuredClone(row);
       },
+      async updateMany({ where, data }: { where: Where; data: Row }) {
+        const found = rows[table].filter((row) => matches(table, row, where));
+        for (const row of found) Object.assign(row, structuredClone(data));
+        return { count: found.length };
+      },
       async deleteMany({ where }: { where: Where }) {
         const gone = rows[table].filter((row) => matches(table, row, where));
         rows[table] = rows[table].filter((row) => !gone.includes(row));
@@ -291,4 +296,23 @@ describe("prismaStore and custom providers", () => {
       "delivered",
     ]);
   });
+});
+
+test("a later app-wide choice replaces every duplicate row", async () => {
+  const prisma = fakePrisma();
+  // What two concurrent first writes leave: NULL tenants pass the unique index.
+  for (let i = 0; i < 2; i++)
+    await prisma.sendkoraPreference.create({
+      data: {
+        address: "b@y.io",
+        tenant: null,
+        category: "news",
+        subscribed: false,
+        updatedAt: new Date(),
+      },
+    });
+  const store = prismaStore(prisma);
+  await store.setPreference({ address: "b@y.io", category: "news", subscribed: true });
+  const rows = await store.preferences({ addresses: ["b@y.io"], category: "news" });
+  expect(rows.map((each) => each.subscribed)).toEqual([true, true]);
 });

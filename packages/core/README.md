@@ -254,7 +254,7 @@ const mail = createSendkora({
   preferences: {
     categories: [
       { id: "security", kind: "transactional", required: true }, // always sent
-      { id: "product-news", kind: "marketing" }, // sent unless turned off
+      { id: "product-news", kind: "marketing" }, // sent unless turned off (never required)
       { id: "digest", kind: "marketing", default: false }, // opt-in
     ],
     unsubscribeUrl: "https://app.example.com/unsubscribe", // https in production
@@ -284,11 +284,12 @@ const state = await mail.preferences.get(token); // null for a forged or broken 
 export const POST = (request: Request) => mail.preferences.handle(request);
 ```
 
-`handle()` answers a one-click request with 200, and saves a form (`category` lists the
-categories shown, `subscribed` the ticked ones) before redirecting back to the page with
-`saved=1`. `mail.preferences.update(token, changes)` saves from your own code. A visit alone
-changes nothing: mail scanners open links. Links do not expire; a new `secret` breaks every
-link already sent.
+`handle()` answers a one-click request (body `List-Unsubscribe=One-Click`) with 200, and saves a
+form (`category` lists the categories shown, `subscribed` the ticked ones) before redirecting to
+`unsubscribeUrl` with `saved=1`, or to `handle(request, { redirectTo: "/settings/emails" })`. Any
+other POST gets a 400. `mail.preferences.update(token, changes)` saves from your own code. A
+visit alone changes nothing: mail scanners open links. Links do not expire; to change the secret
+without breaking them, pass `secret: [newSecret, oldSecret]`.
 
 ## Testing your app
 
