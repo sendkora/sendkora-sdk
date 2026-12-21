@@ -80,6 +80,21 @@
         "@sendkora/core": "workspace:^",
       },
     },
+    "packages/react": {
+      "name": "@sendkora/react",
+      "version": "0.3.0",
+      "devDependencies": {
+        "@sendkora/core": "workspace:*",
+        "@types/react": "^19.3.4",
+        "@types/react-dom": "^19.3.0",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+      },
+      "peerDependencies": {
+        "@sendkora/core": "workspace:^",
+        "react": ">=18",
+      },
+    },
     "packages/templates": {
       "name": "@sendkora/templates",
       "version": "0.2.0",
@@ -254,6 +269,8 @@
     "@sendkora/drizzle": ["@sendkora/drizzle@workspace:packages/drizzle"],
 
     "@sendkora/prisma": ["@sendkora/prisma@workspace:packages/prisma"],
+
+    "@sendkora/react": ["@sendkora/react@workspace:packages/react"],
 
     "@sendkora/templates": ["@sendkora/templates@workspace:packages/templates"],
 

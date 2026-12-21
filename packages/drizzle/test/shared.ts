@@ -16,6 +16,8 @@ function later(ready: Promise<Store>): Store {
     suppressed: call((s) => s.suppressed),
     suppress: call((s) => s.suppress),
     unsuppress: call((s) => s.unsuppress),
+    preferences: call((s) => s.preferences),
+    setPreference: call((s) => s.setPreference),
     stats: call((s) => s.stats),
     emails: { list: call((s) => s.emails.list), get: call((s) => s.emails.get) },
     failures: call((s) => s.failures),

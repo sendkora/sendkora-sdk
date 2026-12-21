@@ -1,6 +1,6 @@
 ---
 name: sendkora
-description: Add or replace email sending in a TypeScript server app with Sendkora (@sendkora/* packages), give the app's emails a designed layout in its own colours, or move an app from Resend, Nodemailer or a provider SDK to it. Use when the user asks to send transactional or marketing email, set up ZeptoMail, Amazon SES, Emailit, Brevo, Mailgun or SMTP, add email failover, pick or customise an email template, replace the emails of Better Auth (verification code, magic link, password reset, invitation), handle bounce and complaint webhooks, see sent emails in Mailpit, or keep an email log and delivery stats.
+description: Add or replace email sending in a TypeScript server app with Sendkora (@sendkora/* packages), give the app's emails a designed layout in its own colours, or move an app from Resend, Nodemailer or a provider SDK to it. Use when the user asks to send transactional or marketing email, set up ZeptoMail, Amazon SES, Emailit, Brevo, Mailgun or SMTP, add email failover, pick or customise an email template, replace the emails of Better Auth (verification code, magic link, password reset, invitation), handle bounce and complaint webhooks, add an unsubscribe link or notification preferences, see sent emails in Mailpit, or keep an email log and delivery stats.
 ---
 
 # Sendkora
@@ -32,6 +32,8 @@ Before writing any code, read the full guide and follow it step by step:
      `emails.invitation({ url, inviterName: inviter.user.name, teamName: organization.name, role })`,
      with `role` mapped from its key to the label users see
 7. Add `POST /api/webhooks/:provider` passing the raw `Request` to `mail.webhooks.handle()`.
+   For marketing email or notification settings, add `preferences`, a `category` on each send
+   and the unsubscribe page with `@sendkora/react` (guide, step 6).
 8. Development through Mailpit (`bunx @sendkora/cli preview` sends every content), tests on
    `mail.outbox`.
 9. Check types, tests, `bunx @sendkora/cli doctor` and one email per kind in Mailpit; tell the owner

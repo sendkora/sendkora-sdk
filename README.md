@@ -17,11 +17,12 @@ const { data, error } = await mail.send({
 
 | Package                                     | What it does                                                          |
 | ------------------------------------------- | --------------------------------------------------------------------- |
-| [`@sendkora/core`](packages/core)           | Client, providers, routes and failover, webhooks, domains, modes      |
+| [`@sendkora/core`](packages/core)           | Client, providers, failover, webhooks, domains, preferences, modes    |
 | [`@sendkora/prisma`](packages/prisma)       | The log, events, suppressions and stats in your database, with Prisma |
 | [`@sendkora/drizzle`](packages/drizzle)     | The same, with Drizzle: PostgreSQL, MySQL or SQLite                   |
 | [`@sendkora/templates`](packages/templates) | Five email layouts drawn in your app's colours, fonts and logo        |
 | [`@sendkora/cli`](packages/cli)             | `bunx @sendkora/cli use card`: pick a layout, preview it in Mailpit   |
+| [`@sendkora/react`](packages/react)         | The preference center and unsubscribe page, as React forms            |
 
 ## Email layouts
 

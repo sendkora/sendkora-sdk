@@ -1,7 +1,15 @@
 import type { ReactElement } from "react";
 import { Button, Column, Container, Heading, Row, Section, Text } from "react-email";
 import { STRINGS } from "../content.ts";
-import { Fallback, footerLine, Logo, MONO, type ModelProps, Shell } from "../shell.tsx";
+import {
+  Fallback,
+  footerLine,
+  Logo,
+  MONO,
+  type ModelProps,
+  Shell,
+  Unsubscribe,
+} from "../shell.tsx";
 import { palette } from "../theme.ts";
 
 const PANEL = "#141416";
@@ -198,6 +206,7 @@ export function Console({ theme, content: ct, locale }: ModelProps): ReactElemen
           <Section style={{ borderTop: `1px solid ${EDGE}`, paddingTop: 16 }}>
             <Text style={{ ...mono, color: d.muted }}>{footerLine(theme)}</Text>
             <Text style={{ ...mono, marginTop: 4, color: d.muted }}>{ct.reason}</Text>
+            <Unsubscribe content={ct} color={d.muted} dark mono />
           </Section>
         </Section>
       </Container>

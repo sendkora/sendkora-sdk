@@ -56,6 +56,23 @@ export type Suppression = {
   createdAt: Date;
 };
 
+/** What one person chose for one category. Without a tenant, the choice holds for the whole app. */
+export type Preference = {
+  address: string;
+  tenant?: string;
+  category: string;
+  subscribed: boolean;
+  updatedAt: Date;
+};
+
+export type PreferenceQuery = {
+  addresses: string[];
+  /** Every category when left out. */
+  category?: string;
+  /** The app-wide choices, plus this tenant's when given. */
+  tenant?: string;
+};
+
 export type StatsQuery = {
   /** Emails created from this date (included)… */
   from: Date;
@@ -110,6 +127,9 @@ export interface Store {
     reason: Suppression["reason"];
   }): Promise<void>;
   unsuppress(address: string, tenant?: string): Promise<void>;
+  preferences(query: PreferenceQuery): Promise<Preference[]>;
+  /** Creates or replaces the choice of this address, tenant and category. */
+  setPreference(entry: Omit<Preference, "updatedAt">): Promise<void>;
   stats(query: StatsQuery): Promise<StatsRow[]>;
   emails: {
     list(filter?: EmailFilter): Promise<StoredEmail[]>;
@@ -119,8 +139,8 @@ export interface Store {
   recipient(
     address: string,
     tenant?: string,
-  ): Promise<{ emails: StoredEmail[]; suppressions: Suppression[] }>;
-  /** Deletes emails and events older than the date; suppressions stay. Returns emails deleted. */
+  ): Promise<{ emails: StoredEmail[]; suppressions: Suppression[]; preferences: Preference[] }>;
+  /** Deletes emails and events older than the date; suppressions and preferences stay. Returns emails deleted. */
   purge(before: Date): Promise<number>;
 }
 

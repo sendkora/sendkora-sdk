@@ -33,6 +33,7 @@ bunx drizzle-kit migrate
 | `sendkora_recipients`   | `sendkoraRecipients`   | One row per address of a send, with its status and dates      |
 | `sendkora_events`       | `sendkoraEvents`       | Each webhook event once (its `dedupe_key` is the key)         |
 | `sendkora_suppressions` | `sendkoraSuppressions` | Addresses that must not receive email, app-wide or per tenant |
+| `sendkora_preferences`  | `sendkoraPreferences`  | Each person's choice per category, app-wide or per tenant     |
 
 Email bodies are never stored.
 
@@ -74,7 +75,7 @@ per query.
 ## 4. Purge the log
 
 Call `mail.purge({ retentionDays: 30 })` once a day (a cron job, a queue). It deletes the emails,
-recipients and events older than that; suppressions stay.
+recipients and events older than that; suppressions and preferences stay.
 
 ## License
 

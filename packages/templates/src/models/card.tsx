@@ -1,6 +1,14 @@
 import type { ReactElement } from "react";
 import { Button, Column, Container, Heading, Row, Section, Text } from "react-email";
-import { Fallback, footerLine, Logo, MONO, type ModelProps, Shell } from "../shell.tsx";
+import {
+  Fallback,
+  footerLine,
+  Logo,
+  MONO,
+  type ModelProps,
+  Shell,
+  Unsubscribe,
+} from "../shell.tsx";
 import { palette } from "../theme.ts";
 
 /** card: a bordered, centred card on the brand's tint. */
@@ -236,6 +244,7 @@ export function Card({ theme, content: ct, locale }: ModelProps): ReactElement {
           >
             {ct.reason}
           </Text>
+          <Unsubscribe content={ct} color={c.muted} />
         </Section>
       </Container>
     </Shell>

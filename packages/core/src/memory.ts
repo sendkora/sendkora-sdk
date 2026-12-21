@@ -7,6 +7,7 @@ import {
   applyEventToRecipient,
   type EmailFilter,
   limitOf,
+  type Preference,
   type Store,
   type StoredEmail,
   type Suppression,
@@ -22,6 +23,7 @@ export function memoryStore(): Store {
   const events: NormalizedEvent[] = [];
   const dedupe = new Set<string>();
   let suppressions: Suppression[] = [];
+  const choices: Preference[] = [];
 
   const newestFirst = (list: StoredEmail[]) =>
     list.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
@@ -98,6 +100,35 @@ export function memoryStore(): Store {
       );
     },
 
+    async preferences({ addresses, category, tenant }) {
+      const wanted = new Set(addresses.map((address) => address.toLowerCase()));
+      return choices
+        .filter(
+          (row) =>
+            wanted.has(row.address) &&
+            (category === undefined || row.category === category) &&
+            suppressionApplies(row, tenant),
+        )
+        .map(copy);
+    },
+
+    async setPreference({ address, tenant: given, category, subscribed }) {
+      const lower = address.toLowerCase();
+      const tenant = given || undefined;
+      const row = {
+        address: lower,
+        ...(tenant ? { tenant } : {}),
+        category,
+        subscribed,
+        updatedAt: new Date(),
+      };
+      const index = choices.findIndex(
+        (each) => each.address === lower && each.tenant === tenant && each.category === category,
+      );
+      if (index === -1) choices.push(row);
+      else choices[index] = row;
+    },
+
     async stats(query) {
       return aggregateStats([...emails.values()], query);
     },
@@ -144,6 +175,12 @@ export function memoryStore(): Store {
             (entry) =>
               entry.address === lower &&
               (tenant === undefined || suppressionApplies(entry, tenant)),
+          )
+          .map(copy),
+        preferences: choices
+          .filter(
+            (row) =>
+              row.address === lower && (tenant === undefined || suppressionApplies(row, tenant)),
           )
           .map(copy),
       };

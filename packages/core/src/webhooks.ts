@@ -19,6 +19,8 @@ function providerName(url: URL): string | undefined {
  * Takes a provider's webhook as a standard Request: checks its signature, records each event
  * once, suppresses addresses that bounced or complained, and tells the app.
  *
+ * An `unsubscribed` event turns off the email's category when the app declared it optional.
+ *
  * `onEvent` runs once per new event. If it throws, the error is logged and the webhook still
  * answers 200: a retry would only bring a duplicate, which `onEvent` never sees.
  */
@@ -28,6 +30,8 @@ export function createWebhookHandler(
   onEvent: EventCallback | undefined,
   logger: { warn(message: string): void },
   secrets: string[],
+  /** Whether a category can be turned off (declared in `preferences` and not required). */
+  optional: (category: string) => boolean = () => false,
 ) {
   const warn = (what: string, error: unknown) =>
     logger.warn(
@@ -73,6 +77,17 @@ export function createWebhookHandler(
               address: event.recipient,
               ...(tenant ? { tenant } : {}),
               reason: event.type,
+            });
+          }
+          const category = applied.email?.category;
+          // Not on a retry: it would undo a resubscribe made since the first delivery.
+          if (fresh && event.type === "unsubscribed" && category && optional(category)) {
+            const tenant = applied.email?.tenant;
+            await store.setPreference({
+              address: event.recipient,
+              ...(tenant ? { tenant } : {}),
+              category,
+              subscribed: false,
             });
           }
         }

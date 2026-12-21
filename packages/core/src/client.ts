@@ -1,5 +1,12 @@
 import { addDomain, type DomainSetup, verifyDomain } from "./domains.ts";
 import { type SendError, type SendInput, toOutbound } from "./message.ts";
+import {
+  createPreferences,
+  isSubscribed,
+  type PreferenceCategory,
+  type PreferencesOptions,
+  preferencesProblem,
+} from "./preferences.ts";
 import { MAILPIT_URL, MailpitUnavailable, mailpitTransport } from "./providers/mailpit.ts";
 import { ableRoute, deliver } from "./route.ts";
 import type { Store, StoredRecipient } from "./store.ts";
@@ -32,6 +39,8 @@ export type SendkoraOptions = {
   onEvent?: EventCallback;
   /** console by default. */
   logger?: { warn(message: string): void };
+  /** Notification categories and the unsubscribe page; needs a `store`. */
+  preferences?: PreferencesOptions;
 };
 
 export type SkippedRecipient = {
@@ -136,6 +145,16 @@ export function createSendkora(options: SendkoraOptions) {
     logger.warn(
       "Sendkora runs without a store: bounced addresses are not suppressed, idempotency keys and duplicate webhooks are not detected. Pass `store` (for example prismaStore) to keep them.",
     );
+  if (options.preferences) {
+    if (!store) fail("`preferences` needs a `store`: the choices of each person are kept there.");
+    const problem = preferencesProblem(options.preferences, mode === "production");
+    if (problem) fail(problem);
+  } else if (routes.has("marketing") && mode === "production")
+    logger.warn(
+      "Marketing emails go out without an unsubscribe link: set `preferences` so mail apps show one-click unsubscribe.",
+    );
+  const preferences =
+    options.preferences && store ? createPreferences(options.preferences, store) : undefined;
 
   async function send(input: SendInput): Promise<SendResponse> {
     try {
@@ -163,10 +182,33 @@ export function createSendkora(options: SendkoraOptions) {
         );
       prepared = { ...input, html: input.html ?? rendered.html, text: input.text ?? rendered.text };
     }
+    let category: PreferenceCategory | undefined;
+    if (preferences && input?.category !== undefined) {
+      category = preferences.category(input.category);
+      if (!category)
+        return errorOf(
+          "validation_error",
+          422,
+          `Unknown category "${input.category}": declare it in \`preferences.categories\`.`,
+        );
+      prepared = { ...prepared, kind: prepared.kind ?? category.kind };
+    }
     const read = toOutbound(prepared, crypto.randomUUID());
     if ("error" in read) return { data: null, error: read.error };
     const message = read.message;
     const { tenant } = message;
+    if (category && category.kind !== message.kind)
+      return errorOf(
+        "validation_error",
+        422,
+        `The category "${category.id}" is for ${category.kind} emails.`,
+      );
+    if (preferences && message.kind === "marketing" && !category)
+      return errorOf(
+        "validation_error",
+        422,
+        "A marketing email needs a `category` declared in `preferences`: its unsubscribe link is for that category.",
+      );
 
     if (store && input.idempotencyKey) {
       const earlier = await store.findIdempotent(input.idempotencyKey, tenant);
@@ -182,8 +224,8 @@ export function createSendkora(options: SendkoraOptions) {
               .map((each) => ({
                 address: each.address,
                 reason:
-                  each.reason === "no_recipient"
-                    ? ("no_recipient" as const)
+                  each.reason === "no_recipient" || each.reason === "preference"
+                    ? each.reason
                     : ("suppressed" as const),
               })),
           },
@@ -196,9 +238,24 @@ export function createSendkora(options: SendkoraOptions) {
       ...message.cc.map((value) => ({ value, type: "cc" as const })),
       ...message.bcc.map((value) => ({ value, type: "bcc" as const })),
     ].map((each) => ({ ...each, address: bareAddress(each.value) }));
-    const blocked = new Set(
-      store ? await store.suppressed([...new Set(all.map((each) => each.address))], tenant) : [],
+    const unique = [...new Set(all.map((each) => each.address))];
+    // Why an address does not receive this email: suppressed first, then its preference.
+    const blocked = new Map<string, "suppressed" | "preference">(
+      (store ? await store.suppressed(unique, tenant) : []).map((address) => [
+        address,
+        "suppressed",
+      ]),
     );
+    if (store && category && !category.required) {
+      const open = unique.filter((address) => !blocked.has(address));
+      const rows = await store.preferences({
+        addresses: open,
+        category: category.id,
+        ...(tenant ? { tenant } : {}),
+      });
+      for (const address of open)
+        if (!isSubscribed(rows, address, category, tenant)) blocked.set(address, "preference");
+    }
     const addresses = (keep: (address: string) => boolean) => [
       ...new Set(all.map((each) => each.address).filter(keep)),
     ];
@@ -207,12 +264,28 @@ export function createSendkora(options: SendkoraOptions) {
         .filter((each) => each.type === type && !blocked.has(each.address))
         .map((each) => each.value);
     const outbound = { ...message, to: keep("to"), cc: keep("cc"), bcc: keep("bcc") };
+    if (preferences && category && message.kind === "marketing" && outbound.to[0]) {
+      const link = await preferences.url({
+        address: bareAddress(outbound.to[0]),
+        category: category.id,
+        ...(tenant ? { tenant } : {}),
+      });
+      outbound.headers = {
+        ...Object.fromEntries(
+          Object.entries(message.headers).filter(
+            ([name]) => !/^list-unsubscribe(-post)?$/i.test(name),
+          ),
+        ),
+        "List-Unsubscribe": `<${link}>`,
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+      };
+    }
     // Nobody left in `to`: the others were copies of an email that no longer has a recipient.
     const nobody = outbound.to.length === 0;
     const skipped: SkippedRecipient[] = [
       ...addresses((address) => blocked.has(address)).map((address) => ({
         address,
-        reason: "suppressed" as const,
+        reason: blocked.get(address) as "suppressed" | "preference",
       })),
       ...(nobody ? addresses((address) => !blocked.has(address)) : []).map((address) => ({
         address,
@@ -237,10 +310,10 @@ export function createSendkora(options: SendkoraOptions) {
 
     if (store) {
       // One row per address (its first place wins: to, then cc, then bcc), as a database keys it.
-      const unique = all.filter(
+      const firsts = all.filter(
         (each, index) => all.findIndex((other) => other.address === each.address) === index,
       );
-      const recipients: StoredRecipient[] = unique.map((each) => ({
+      const recipients: StoredRecipient[] = firsts.map((each) => ({
         address: each.address,
         type: each.type,
         status:
@@ -250,7 +323,7 @@ export function createSendkora(options: SendkoraOptions) {
               ? "failed"
               : "sent",
         ...(blocked.has(each.address)
-          ? { reason: "suppressed" }
+          ? { reason: blocked.get(each.address) as string }
           : nobody
             ? { reason: "no_recipient" }
             : {}),
@@ -359,7 +432,10 @@ export function createSendkora(options: SendkoraOptions) {
   }
 
   const webhooks = {
-    handle: createWebhookHandler(providers, store, options.onEvent, logger, secrets),
+    handle: createWebhookHandler(providers, store, options.onEvent, logger, secrets, (id) => {
+      const declared = preferences?.category(id);
+      return declared !== undefined && !declared.required;
+    }),
   };
 
   /** The providers of the routes, each once, in route order: where a domain must be declared. */
@@ -372,7 +448,7 @@ export function createSendkora(options: SendkoraOptions) {
     verify: (setup: DomainSetup) => verifyDomain(routed(), setup),
   };
 
-  return { mode, send, outbox, purge, store, webhooks, domains };
+  return { mode, send, outbox, purge, store, webhooks, domains, preferences };
 }
 
 type Outcome = {

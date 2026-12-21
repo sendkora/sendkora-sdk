@@ -172,6 +172,41 @@ export function runStoreContract(makeStore: () => Store) {
       expect(history.suppressions.map((each) => each.reason)).toEqual(["bounced"]);
     });
 
+    test("keeps one preference per address, tenant and category", async () => {
+      const store = makeStore();
+      await store.setPreference({ address: "B@y.io", category: "news", subscribed: true });
+      await store.setPreference({ address: "b@y.io", category: "news", subscribed: false });
+      await store.setPreference({
+        address: "b@y.io",
+        tenant: "t1",
+        category: "news",
+        subscribed: true,
+      });
+      await store.setPreference({ address: "b@y.io", category: "digest", subscribed: true });
+      await store.setPreference({ address: "c@y.io", category: "news", subscribed: false });
+
+      const appWide = await store.preferences({ addresses: ["b@y.io"], category: "news" });
+      expect(appWide.map((row) => [row.address, row.tenant, row.subscribed])).toEqual([
+        ["b@y.io", undefined, false],
+      ]);
+      expect(appWide[0]?.updatedAt).toBeInstanceOf(Date);
+      const forTenant = await store.preferences({
+        addresses: ["b@y.io", "c@y.io"],
+        category: "news",
+        tenant: "t1",
+      });
+      expect(
+        forTenant.map((row) => `${row.address}:${row.tenant ?? "-"}:${row.subscribed}`).sort(),
+      ).toEqual(["b@y.io:-:false", "b@y.io:t1:true", "c@y.io:-:false"]);
+      const every = await store.preferences({ addresses: ["B@Y.io"] });
+      expect(every.map((row) => row.category).sort()).toEqual(["digest", "news"]);
+      expect(await store.preferences({ addresses: [] })).toEqual([]);
+
+      const history = await store.recipient("b@y.io");
+      expect(history.preferences).toHaveLength(3);
+      expect((await store.recipient("b@y.io", "t2")).preferences).toHaveLength(2);
+    });
+
     test("purges old emails and events, never suppressions", async () => {
       const store = makeStore();
       const old = email({ createdAt: day("2026-10-01") });
@@ -180,7 +215,9 @@ export function runStoreContract(makeStore: () => Store) {
       await store.saveEmail(recent);
       await store.applyEvent(event({ emailId: old.id, occurredAt: day("2026-10-01") }));
       await store.suppress({ address: "b@y.io", reason: "bounced" });
+      await store.setPreference({ address: "b@y.io", category: "news", subscribed: false });
       expect(await store.purge(day("2026-11-01"))).toBe(1);
+      expect(await store.preferences({ addresses: ["b@y.io"] })).toHaveLength(1);
       expect(await store.emails.get(old.id)).toBeNull();
       expect(await store.emails.get(recent.id)).not.toBeNull();
       expect(await store.suppressed(["b@y.io"])).toEqual(["b@y.io"]);

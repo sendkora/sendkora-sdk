@@ -1,6 +1,6 @@
-// Copy these four models into your schema.prisma, then run `prisma migrate dev`.
+// Copy these five models into your schema.prisma, then run `prisma migrate dev`.
 // The generated client must expose them as prisma.sendkoraEmail, prisma.sendkoraRecipient,
-// prisma.sendkoraEvent and prisma.sendkoraSuppression.
+// prisma.sendkoraEvent, prisma.sendkoraSuppression and prisma.sendkoraPreference.
 // On MySQL, String is VARCHAR(191): add `@db.Text` to subject, error and reason, and
 // `@db.VarChar(512)` to dedupeKey.
 // On SQLite, Json needs Prisma >= 6.2.
@@ -76,4 +76,17 @@ model SendkoraSuppression {
 
   @@unique([address, tenant])
   @@map("sendkora_suppressions")
+}
+
+model SendkoraPreference {
+  id         String   @id @default(cuid())
+  address    String
+  tenant     String?
+  category   String
+  subscribed Boolean
+  updatedAt  DateTime @map("updated_at")
+
+  @@unique([address, tenant, category])
+  @@index([address])
+  @@map("sendkora_preferences")
 }

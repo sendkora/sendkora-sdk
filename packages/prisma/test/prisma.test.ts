@@ -50,6 +50,7 @@ const COLUMNS = {
     "reason",
   ],
   suppression: ["id", "address", "tenant", "reason", "createdAt"],
+  preference: ["id", "address", "tenant", "category", "subscribed", "updatedAt"],
 } as const;
 type Table = keyof typeof COLUMNS;
 
@@ -64,7 +65,13 @@ const conflict = () => Object.assign(new Error("Unique constraint failed"), { co
  * cascades to its recipients and events (onDelete: Cascade in schema.prisma).
  */
 function fakePrisma(): PrismaLike {
-  const rows: Record<Table, Row[]> = { email: [], recipient: [], event: [], suppression: [] };
+  const rows: Record<Table, Row[]> = {
+    email: [],
+    recipient: [],
+    event: [],
+    suppression: [],
+    preference: [],
+  };
   const recipientsOf = (id: unknown) => rows.recipient.filter((row) => row.emailId === id);
 
   function matches(table: Table, row: Row, where: Where = {}): boolean {
@@ -132,6 +139,7 @@ function fakePrisma(): PrismaLike {
         const row = insert({
           ...own,
           ...(table === "suppression" ? { id: crypto.randomUUID(), createdAt: new Date() } : {}),
+          ...(table === "preference" ? { id: crypto.randomUUID() } : {}),
         });
         for (const each of recipients?.create ?? []) recipient.insert({ ...each, emailId: row.id });
         return structuredClone(row);
@@ -167,13 +175,19 @@ function fakePrisma(): PrismaLike {
         where,
         data,
       }: {
-        where: { emailId_address: { emailId: string; address: string } };
+        where: { emailId_address?: { emailId: string; address: string } } & Where;
         data: Row;
       }) {
-        const row = rows[table].find((each) => matches(table, each, where.emailId_address));
+        const { emailId_address: compound, ...plain } = where;
+        const row = rows[table].find((each) => matches(table, each, compound ?? plain));
         if (!row) throw Object.assign(new Error("Record not found"), { code: "P2025" });
         Object.assign(row, structuredClone(data));
         return structuredClone(row);
+      },
+      async updateMany({ where, data }: { where: Where; data: Row }) {
+        const found = rows[table].filter((row) => matches(table, row, where));
+        for (const row of found) Object.assign(row, structuredClone(data));
+        return { count: found.length };
       },
       async deleteMany({ where }: { where: Where }) {
         const gone = rows[table].filter((row) => matches(table, row, where));
@@ -201,6 +215,14 @@ function fakePrisma(): PrismaLike {
     sendkoraSuppression: delegate(
       "suppression",
       (a, b) => a.address === b.address && a.tenant != null && a.tenant === b.tenant,
+    ),
+    sendkoraPreference: delegate(
+      "preference",
+      (a, b) =>
+        a.address === b.address &&
+        a.category === b.category &&
+        a.tenant != null &&
+        a.tenant === b.tenant,
     ),
   };
 }
@@ -274,4 +296,23 @@ describe("prismaStore and custom providers", () => {
       "delivered",
     ]);
   });
+});
+
+test("a later app-wide choice replaces every duplicate row", async () => {
+  const prisma = fakePrisma();
+  // What two concurrent first writes leave: NULL tenants pass the unique index.
+  for (let i = 0; i < 2; i++)
+    await prisma.sendkoraPreference.create({
+      data: {
+        address: "b@y.io",
+        tenant: null,
+        category: "news",
+        subscribed: false,
+        updatedAt: new Date(),
+      },
+    });
+  const store = prismaStore(prisma);
+  await store.setPreference({ address: "b@y.io", category: "news", subscribed: true });
+  const rows = await store.preferences({ addresses: ["b@y.io"], category: "news" });
+  expect(rows.map((each) => each.subscribed)).toEqual([true, true]);
 });

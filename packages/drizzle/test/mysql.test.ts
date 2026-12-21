@@ -20,6 +20,7 @@ else {
     "sendkora_events",
     "sendkora_recipients",
     "sendkora_suppressions",
+    "sendkora_preferences",
     "sendkora_emails",
   ];
 

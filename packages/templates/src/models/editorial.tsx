@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import { Column, Container, Heading, Hr, Link, Row, Section, Text } from "react-email";
-import { footerLine, Logo, MONO, type ModelProps, rowText, Shell } from "../shell.tsx";
+import { footerLine, Logo, MONO, type ModelProps, rowText, Shell, Unsubscribe } from "../shell.tsx";
 import { palette } from "../theme.ts";
 
 /** editorial: a large title, an accent rule down the side, and a link instead of a button. */
@@ -231,6 +231,7 @@ export function Editorial({ theme, content: ct, locale }: ModelProps): ReactElem
           >
             {ct.reason}
           </Text>
+          <Unsubscribe content={ct} color={c.muted} />
         </Section>
       </Container>
     </Shell>
