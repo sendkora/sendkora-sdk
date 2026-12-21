@@ -7,7 +7,8 @@ are verified and recorded once, and in development every email lands in Mailpit.
 - Resend-shaped API: `send()` takes the same fields and returns `{ data, error }`.
 - One entry point per provider: your app loads only the ones it imports.
 - No provider SDK: `fetch` and Web Crypto only (SMTP needs Node, and `nodemailer`).
-- Your own database keeps the log, the suppressions and the stats (`@sendkora/prisma`).
+- Your own database keeps the log, the suppressions and the stats (`@sendkora/prisma` or
+  `@sendkora/drizzle`).
 
 ## Install
 
@@ -18,12 +19,12 @@ bun add @sendkora/core
 
 Add the optional dependency of each feature you use:
 
-| You use                       | Also install       |
-| ----------------------------- | ------------------ |
-| The `react` field             | `react-email`      |
-| Amazon SES                    | `aws4fetch`        |
-| SMTP                          | `nodemailer`       |
-| A database for the log, stats | `@sendkora/prisma` |
+| You use                       | Also install                              |
+| ----------------------------- | ----------------------------------------- |
+| The `react` field             | `react-email`                             |
+| Amazon SES                    | `aws4fetch`                               |
+| SMTP                          | `nodemailer`                              |
+| A database for the log, stats | `@sendkora/prisma` or `@sendkora/drizzle` |
 
 ## Quick start
 

@@ -12,7 +12,8 @@ steps in order; the core README (`node_modules/@sendkora/core/README.md`) has th
   `@sendkora/templates` (step 4).
 - Emails the app builds itself in an auth library (Better Auth, Auth.js, Lucia): each callback
   is a send to replace, usually with a ready content (step 5).
-- A Prisma schema: if there is one, use `@sendkora/prisma` as the store.
+- A Prisma schema or a Drizzle one: use `@sendkora/prisma` or `@sendkora/drizzle` as the store
+  (export Sendkora's tables from the Drizzle schema, from the entry point of its database).
 - The framework, for the webhook route: Next.js, Elysia, TanStack Start, Hono or another.
 
 ## 2. Install
@@ -20,6 +21,7 @@ steps in order; the core README (`node_modules/@sendkora/core/README.md`) has th
 ```sh
 bun add @sendkora/core            # or npm / pnpm, as the app does
 bun add @sendkora/prisma          # if the app uses Prisma
+bun add @sendkora/drizzle         # if the app uses Drizzle
 bun add react-email               # if templates are React Email
 bun add @sendkora/templates react react-email   # to use the ready models
 bun add aws4fetch                 # if a provider is Amazon SES

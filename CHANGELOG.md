@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0: @sendkora/drizzle (2026-12-21)
+
+`@sendkora/drizzle` joins the 0.2.0 packages; the others do not change.
+
+- The four Sendkora tables for PostgreSQL, MySQL (and MariaDB) and SQLite, at
+  `@sendkora/drizzle/pg`, `/mysql` and `/sqlite`: export them from the app's schema and
+  drizzle-kit creates them. Same table and column names as `@sendkora/prisma`; moving an
+  existing database from one to the other needs a migration (see the README).
+- `drizzleStore(db)`: the same `Store` as Prisma's, with the rules from `@sendkora/core`. Tested
+  on SQLite, PostgreSQL (PGlite), MySQL 8.4 and MariaDB 11.4 with the shared store contract.
+- No query binds more than 90 parameters, so Cloudflare D1 (100 at most) takes sends to 50
+  recipients and an address with 200 emails.
+
 ## 0.2.0 (2026-12-19)
 
 Two new packages, `@sendkora/templates` and `@sendkora/cli`; `@sendkora/core` and

@@ -1,0 +1,68 @@
+{
+  "name": "@sendkora/drizzle",
+  "version": "0.2.0",
+  "description": "Drizzle tables and store for Sendkora: the email log, events, suppressions and stats in your own database (PostgreSQL, MySQL, SQLite).",
+  "keywords": [
+    "email",
+    "sendkora",
+    "drizzle",
+    "drizzle-orm",
+    "database",
+    "email-log",
+    "suppressions",
+    "email-analytics"
+  ],
+  "license": "MIT",
+  "author": "Aetrix Lab",
+  "homepage": "https://github.com/sendkora/sendkora-sdk/tree/main/packages/drizzle#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sendkora/sendkora-sdk.git",
+    "directory": "packages/drizzle"
+  },
+  "bugs": {
+    "url": "https://github.com/sendkora/sendkora-sdk/issues"
+  },
+  "type": "module",
+  "exports": {
+    "./pg": {
+      "types": "./dist/pg.d.ts",
+      "import": "./dist/pg.js",
+      "default": "./dist/pg.js"
+    },
+    "./mysql": {
+      "types": "./dist/mysql.d.ts",
+      "import": "./dist/mysql.js",
+      "default": "./dist/mysql.js"
+    },
+    "./sqlite": {
+      "types": "./dist/sqlite.d.ts",
+      "import": "./dist/sqlite.js",
+      "default": "./dist/sqlite.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown src/pg.ts src/mysql.ts src/sqlite.ts --format esm --dts --no-fixed-extension",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@sendkora/core": "workspace:^",
+    "drizzle-orm": ">=0.40.0 <1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@sendkora/core": "workspace:*",
+    "drizzle-kit": "^0.31.11",
+    "drizzle-orm": "^0.45.4",
+    "mysql2": "^3.27.0"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -14,6 +14,7 @@ Server only, ESM, Node 20.19+ or Bun. One entry point per provider (`@sendkora/c
 - [Templates](https://github.com/sendkora/sendkora-sdk/blob/main/packages/templates/README.md): models, contents, theme, your own model
 - [Gallery](https://sendkora.github.io/sendkora-sdk/): every model with every content, light and dark
 - [Prisma store](https://github.com/sendkora/sendkora-sdk/blob/main/packages/prisma/README.md): models, migration, stats, purge
+- [Drizzle store](https://github.com/sendkora/sendkora-sdk/blob/main/packages/drizzle/README.md): tables, migration, stats, purge
 - [Integration guide for agents](https://github.com/sendkora/sendkora-sdk/blob/main/docs/agents/integrate.md): step by step, with the rules
 - [Moving from Resend](https://github.com/sendkora/sendkora-sdk/blob/main/docs/migration/resend.md): field and webhook mapping
 
@@ -21,6 +22,7 @@ Server only, ESM, Node 20.19+ or Bun. One entry point per provider (`@sendkora/c
 
 - `@sendkora/core`: `createSendkora`, `memoryStore`, `defineProvider`, `ProviderError`; providers at `/zeptomail`, `/ses`, `/emailit`, `/brevo`, `/mailgun`, `/smtp`, `/test`; `runStoreContract` at `/testing`
 - `@sendkora/prisma`: `prismaStore(prisma)` and `schema.prisma`
+- `@sendkora/drizzle`: `drizzleStore(db)` and the four tables, at `/pg`, `/mysql` and `/sqlite`
 - `@sendkora/templates`: `createEmails(config)`, `defineConfig`, `catalog`, `models` (`letter`, `card`, `ticket`, `console`, `editorial`) and the building blocks `Shell`, `Logo`, `Fallback`
 - `@sendkora/cli`, run with `bunx @sendkora/cli <command>`: `templates [--json]`, `use <id>` (writes `sendkora.config.ts`, theme read from the CSS), `add <id>`, `preview`, `doctor`
 

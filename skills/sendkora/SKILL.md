@@ -12,8 +12,9 @@ Before writing any code, read the full guide and follow it step by step:
 ## Steps
 
 1. Detect: package manager, framework, the current email client and its call sites, React Email
-   templates, emails built in an auth library, Prisma, environment validation, Docker Compose.
-2. Install `@sendkora/core`, plus `@sendkora/prisma`, `@sendkora/templates` with `react` and
+   templates, emails built in an auth library, Prisma or Drizzle, environment validation, Docker
+   Compose.
+2. Install `@sendkora/core`, plus `@sendkora/prisma` or `@sendkora/drizzle`, `@sendkora/templates` with `react` and
    `react-email`, `aws4fetch` or `nodemailer` when the app needs them.
 3. Create one client in server code, keys from the environment, routes in order of preference.
 4. For the ready layouts: `bunx @sendkora/cli templates --json`, then `bunx @sendkora/cli use <id>` with the
