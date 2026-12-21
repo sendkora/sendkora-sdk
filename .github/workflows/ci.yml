@@ -44,3 +44,30 @@ jobs:
       # The CLI sends the five example emails to the real Mailpit; it exits 1 if one fails.
       - run: node dist/bin.js preview
         working-directory: packages/cli
+
+  mysql:
+    name: test with MySQL
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: test
+          MYSQL_DATABASE: sendkora
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -ptest"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      SENDKORA_TEST_MYSQL: mysql://root:test@127.0.0.1:3306/sendkora
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bun test packages/drizzle
