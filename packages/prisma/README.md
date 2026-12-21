@@ -11,7 +11,7 @@ bun add @sendkora/core @sendkora/prisma
 
 ## 1. Add the models
 
-Copy the four models of [`schema.prisma`](schema.prisma) (also at
+Copy the five models of [`schema.prisma`](schema.prisma) (also at
 `node_modules/@sendkora/prisma/schema.prisma`) into your own schema, then migrate:
 
 ```sh
@@ -24,6 +24,7 @@ bunx prisma migrate dev --name sendkora
 | `SendkoraRecipient`   | `sendkora_recipients`   | One row per address of a send, with its status and dates      |
 | `SendkoraEvent`       | `sendkora_events`       | Each webhook event once (its `dedupeKey` is the key)          |
 | `SendkoraSuppression` | `sendkora_suppressions` | Addresses that must not receive email, app-wide or per tenant |
+| `SendkoraPreference`  | `sendkora_preferences`  | Each person's choice per category, app-wide or per tenant     |
 
 Email bodies are never stored. On MySQL, add `@db.Text` to `subject`, `error` and `reason`, and `@db.VarChar(512)` to
 `dedupeKey`; on

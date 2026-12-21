@@ -50,6 +50,7 @@ const COLUMNS = {
     "reason",
   ],
   suppression: ["id", "address", "tenant", "reason", "createdAt"],
+  preference: ["id", "address", "tenant", "category", "subscribed", "updatedAt"],
 } as const;
 type Table = keyof typeof COLUMNS;
 
@@ -64,7 +65,13 @@ const conflict = () => Object.assign(new Error("Unique constraint failed"), { co
  * cascades to its recipients and events (onDelete: Cascade in schema.prisma).
  */
 function fakePrisma(): PrismaLike {
-  const rows: Record<Table, Row[]> = { email: [], recipient: [], event: [], suppression: [] };
+  const rows: Record<Table, Row[]> = {
+    email: [],
+    recipient: [],
+    event: [],
+    suppression: [],
+    preference: [],
+  };
   const recipientsOf = (id: unknown) => rows.recipient.filter((row) => row.emailId === id);
 
   function matches(table: Table, row: Row, where: Where = {}): boolean {
@@ -132,6 +139,7 @@ function fakePrisma(): PrismaLike {
         const row = insert({
           ...own,
           ...(table === "suppression" ? { id: crypto.randomUUID(), createdAt: new Date() } : {}),
+          ...(table === "preference" ? { id: crypto.randomUUID() } : {}),
         });
         for (const each of recipients?.create ?? []) recipient.insert({ ...each, emailId: row.id });
         return structuredClone(row);
@@ -167,10 +175,11 @@ function fakePrisma(): PrismaLike {
         where,
         data,
       }: {
-        where: { emailId_address: { emailId: string; address: string } };
+        where: { emailId_address?: { emailId: string; address: string } } & Where;
         data: Row;
       }) {
-        const row = rows[table].find((each) => matches(table, each, where.emailId_address));
+        const { emailId_address: compound, ...plain } = where;
+        const row = rows[table].find((each) => matches(table, each, compound ?? plain));
         if (!row) throw Object.assign(new Error("Record not found"), { code: "P2025" });
         Object.assign(row, structuredClone(data));
         return structuredClone(row);
@@ -201,6 +210,14 @@ function fakePrisma(): PrismaLike {
     sendkoraSuppression: delegate(
       "suppression",
       (a, b) => a.address === b.address && a.tenant != null && a.tenant === b.tenant,
+    ),
+    sendkoraPreference: delegate(
+      "preference",
+      (a, b) =>
+        a.address === b.address &&
+        a.category === b.category &&
+        a.tenant != null &&
+        a.tenant === b.tenant,
     ),
   };
 }

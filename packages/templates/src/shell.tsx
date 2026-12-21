@@ -229,6 +229,41 @@ export function Fallback({
   );
 }
 
+/** The footer's unsubscribe link, when the email has one. */
+export function Unsubscribe({
+  content,
+  color,
+  dark,
+  mono,
+}: {
+  content: EmailContent;
+  color: string;
+  dark?: boolean;
+  mono?: boolean;
+}): ReactElement | null {
+  if (!content.unsubscribe) return null;
+  return (
+    <Text
+      className={dark ? undefined : "sk-muted"}
+      style={{
+        margin: "4px 0 0",
+        fontSize: 12,
+        lineHeight: "18px",
+        color,
+        ...(mono ? { fontFamily: MONO } : {}),
+      }}
+    >
+      <Link
+        href={content.unsubscribe.url}
+        className={dark ? undefined : "sk-muted"}
+        style={{ color, textDecoration: "underline" }}
+      >
+        {content.unsubscribe.label}
+      </Link>
+    </Text>
+  );
+}
+
 /** "Sendkora · Aetrix Lab SARL", without the dot when there is no address. */
 export const footerLine = (theme: Theme): string =>
   theme.address ? `${theme.name} · ${theme.address}` : theme.name;

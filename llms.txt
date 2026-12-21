@@ -10,19 +10,21 @@ Server only, ESM, Node 20.19+ or Bun. One entry point per provider (`@sendkora/c
 
 ## Docs
 
-- [Core README](https://github.com/sendkora/sendkora-sdk/blob/main/packages/core/README.md): install, sending, modes, providers, webhooks, domains, store, security
+- [Core README](https://github.com/sendkora/sendkora-sdk/blob/main/packages/core/README.md): install, sending, modes, providers, webhooks, domains, store, preferences and unsubscribe, security
 - [Templates](https://github.com/sendkora/sendkora-sdk/blob/main/packages/templates/README.md): models, contents, theme, your own model
 - [Gallery](https://sendkora.github.io/sendkora-sdk/): every model with every content, light and dark
 - [Prisma store](https://github.com/sendkora/sendkora-sdk/blob/main/packages/prisma/README.md): models, migration, stats, purge
 - [Drizzle store](https://github.com/sendkora/sendkora-sdk/blob/main/packages/drizzle/README.md): tables, migration, stats, purge
+- [React pages](https://github.com/sendkora/sendkora-sdk/blob/main/packages/react/README.md): preference center and unsubscribe page
 - [Integration guide for agents](https://github.com/sendkora/sendkora-sdk/blob/main/docs/agents/integrate.md): step by step, with the rules
 - [Moving from Resend](https://github.com/sendkora/sendkora-sdk/blob/main/docs/migration/resend.md): field and webhook mapping
 
 ## Packages
 
-- `@sendkora/core`: `createSendkora`, `memoryStore`, `defineProvider`, `ProviderError`; providers at `/zeptomail`, `/ses`, `/emailit`, `/brevo`, `/mailgun`, `/smtp`, `/test`; `runStoreContract` at `/testing`
+- `@sendkora/core`: `createSendkora` (with `preferences` and `mail.preferences`), `memoryStore`, `defineProvider`, `ProviderError`; providers at `/zeptomail`, `/ses`, `/emailit`, `/brevo`, `/mailgun`, `/smtp`, `/test`; `runStoreContract` at `/testing`
 - `@sendkora/prisma`: `prismaStore(prisma)` and `schema.prisma`
-- `@sendkora/drizzle`: `drizzleStore(db)` and the four tables, at `/pg`, `/mysql` and `/sqlite`
+- `@sendkora/drizzle`: `drizzleStore(db)` and the five tables, at `/pg`, `/mysql` and `/sqlite`
+- `@sendkora/react`: `PreferenceCenter` and `Unsubscribe`, the pages behind the unsubscribe links (plain forms, English and French)
 - `@sendkora/templates`: `createEmails(config)`, `defineConfig`, `catalog`, `models` (`letter`, `card`, `ticket`, `console`, `editorial`) and the building blocks `Shell`, `Logo`, `Fallback`
 - `@sendkora/cli`, run with `bunx @sendkora/cli <command>`: `templates [--json]`, `use <id>` (writes `sendkora.config.ts`, theme read from the CSS), `add <id>`, `preview`, `doctor`
 

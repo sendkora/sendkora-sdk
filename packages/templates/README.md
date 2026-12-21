@@ -104,6 +104,13 @@ Each call can also change the model or the language:
 emails.magicLink({ url }, { template: "ticket", locale: "en" });
 ```
 
+A marketing email adds the unsubscribe link of its recipient to the footer:
+
+```ts
+const unsubscribeUrl = await mail.preferences.url({ address, category: "product-news" });
+emails.custom({ title: "What's new in March", intro }, { unsubscribeUrl });
+```
+
 ## Your own model
 
 A model is a React component that receives `{ theme, content, locale }`. Copy one to start from

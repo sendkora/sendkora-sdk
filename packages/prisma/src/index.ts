@@ -1,5 +1,5 @@
 /*
- * Sendkora's Store on Prisma: the four models of schema.prisma, in the app's own database.
+ * Sendkora's Store on Prisma: the five models of schema.prisma, in the app's own database.
  * The rules (how an event changes a recipient, how stats count) come from @sendkora/core,
  * so this store and the memory store cannot disagree.
  */
@@ -10,6 +10,7 @@ import {
   limitOf,
   MAX_LIMIT,
   type NormalizedEvent,
+  type Preference,
   type Store,
   type StoredEmail,
   type StoredRecipient,
@@ -32,6 +33,7 @@ export type PrismaLike = {
   sendkoraRecipient: Delegate;
   sendkoraEvent: Delegate;
   sendkoraSuppression: Delegate;
+  sendkoraPreference: Delegate;
 };
 
 type Row = Record<string, AnyArgs>;
@@ -72,6 +74,11 @@ const toEvent = (row: Row): NormalizedEvent => defined(row) as NormalizedEvent;
 const toSuppression = (row: Row): Suppression => {
   const { id: _id, ...rest } = row;
   return defined(rest) as Suppression;
+};
+
+const toPreference = (row: Row): Preference => {
+  const { id: _id, ...rest } = row;
+  return defined(rest) as Preference;
 };
 
 /** The where of a tenant: `tenant: undefined` would filter nothing in Prisma. */
@@ -212,6 +219,36 @@ export function prismaStore(prisma: PrismaLike): Store {
       });
     },
 
+    async preferences({ addresses, category, tenant }) {
+      if (!addresses.length) return [];
+      const rows = await db.sendkoraPreference.findMany({
+        where: {
+          address: { in: [...new Set(addresses.map((address) => address.toLowerCase()))] },
+          ...(category !== undefined ? { category } : {}),
+          ...appliesTo(tenant || undefined),
+        },
+      });
+      return rows.map(toPreference);
+    },
+
+    async setPreference({ address, tenant, category, subscribed }) {
+      const where = { address: address.toLowerCase(), ...tenantIs(tenant || undefined), category };
+      const data = { subscribed, updatedAt: new Date() };
+      // Looked up first, like suppressions: a unique index lets two app-wide (NULL) rows in.
+      const replace = async () => {
+        const found = await db.sendkoraPreference.findFirst({ where });
+        if (found) await db.sendkoraPreference.update({ where: { id: found.id }, data });
+        return Boolean(found);
+      };
+      if (await replace()) return;
+      try {
+        await db.sendkoraPreference.create({ data: { ...where, ...data } });
+      } catch (error) {
+        // Created at the same moment by another request: replace that one.
+        if (!isConflict(error) || !(await replace())) throw error;
+      }
+    },
+
     async stats(query) {
       // shortcut: aggregation in memory, move to an SQL groupBy once an app passes ~100,000 recipients per period.
       const rows = await db.sendkoraEmail.findMany({
@@ -263,7 +300,8 @@ export function prismaStore(prisma: PrismaLike): Store {
 
     async recipient(address, tenant) {
       const lower = address.toLowerCase();
-      const [emails, suppressions] = await Promise.all([
+      const scope = { address: lower, ...(tenant === undefined ? {} : appliesTo(tenant)) };
+      const [emails, suppressions, preferences] = await Promise.all([
         db.sendkoraEmail.findMany({
           where: emailWhere({ address: lower, ...(tenant !== undefined ? { tenant } : {}) }),
           orderBy: newestFirst,
@@ -271,12 +309,14 @@ export function prismaStore(prisma: PrismaLike): Store {
           take: MAX_LIMIT,
           include: withRecipients,
         }),
-        db.sendkoraSuppression.findMany({
-          where: { address: lower, ...(tenant === undefined ? {} : appliesTo(tenant)) },
-          orderBy: [{ createdAt: "asc" }],
-        }),
+        db.sendkoraSuppression.findMany({ where: scope, orderBy: [{ createdAt: "asc" }] }),
+        db.sendkoraPreference.findMany({ where: scope, orderBy: [{ category: "asc" }] }),
       ]);
-      return { emails: emails.map(toEmail), suppressions: suppressions.map(toSuppression) };
+      return {
+        emails: emails.map(toEmail),
+        suppressions: suppressions.map(toSuppression),
+        preferences: preferences.map(toPreference),
+      };
     },
 
     async purge(before) {

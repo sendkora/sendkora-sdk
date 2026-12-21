@@ -95,6 +95,14 @@ One route, `POST /api/webhooks/:provider`, that passes the raw `Request` to
 signature is checked on the raw text. Then tell the owner which address and secret to set in each
 provider's console (core README, "Webhooks"); you cannot do that part.
 
+When the app sends marketing email or lets people turn notifications off, add `preferences`
+(core README, "Preferences and unsubscribe"): ask the owner for the categories and which ones
+are required, put the secret in the environment (and its validation), give each send its
+`category`, and add the unsubscribe page: `GET` renders `@sendkora/react`'s `Unsubscribe` with
+`mail.preferences.get(token)`, `POST` returns `mail.preferences.handle(request)`. Marketing
+emails pass `unsubscribeUrl` to the template. The store needs the `sendkora_preferences` table:
+run the migration.
+
 ## 7. Development and tests
 
 - Development: Mailpit must run (`docker run -d -p 8025:8025 -p 1025:1025 axllent/mailpit`);

@@ -72,7 +72,7 @@ bytes or base64) and `tags` (`{ name, value }`). Sendkora adds:
 | Field            | What it does                                                            |
 | ---------------- | ----------------------------------------------------------------------- |
 | `kind`           | `"transactional"` (default) or `"marketing"`: picks the route           |
-| `category`       | The notification category, kept with the email for stats                |
+| `category`       | The notification category: preferences, stats (see below)               |
 | `idempotencyKey` | The same key sends once; a retried call returns the first result (1)    |
 | `tenant`         | Your customer, in a multi-tenant app: suppressions and stats per tenant |
 
@@ -83,8 +83,8 @@ of 0.2).
 `send()` never throws for a failed send. It returns `{ data, error }`:
 
 - `data`: `{ id, status: "sent" | "skipped", provider?, skipped }`. `skipped` lists the
-  addresses left out, each with its `reason`: `suppressed`, or `no_recipient` for a cc or bcc
-  when nobody is left in `to`. Then the email is not sent and `status` is `"skipped"`.
+  addresses left out, each with its `reason`: `suppressed`, `preference` (the person turned
+  the category off), or `no_recipient` for a cc or bcc when nobody is left in `to`. Then the email is not sent and `status` is `"skipped"`.
 - `error`: `{ name, message, statusCode }`, without any secret. `name` is `validation_error`,
   `no_provider`, `provider_error`, `mailpit_unavailable`, `missing_dependency` or
   `internal_error`.
@@ -232,14 +232,63 @@ await store.stats({ from, to, groupBy: "day" }); // also "kind", "category", "pr
 await store.emails.list({ status: "failed", limit: 50 });
 await store.emails.get(id); // with its event timeline
 await store.failures();
-await store.recipient("awa@example.com"); // emails and suppressions of one address
+await store.recipient("awa@example.com"); // emails, suppressions and preferences
 await store.unsuppress("awa@example.com");
-await mail.purge({ retentionDays: 30 }); // call it daily: suppressions stay
+await mail.purge({ retentionDays: 30 }); // call it daily: suppressions and preferences stay
 ```
 
 Stats count recipients: `sent`, `delivered`, `bounced`, `complained`, `failed`, `opened`,
 `clicked`, and their rates. `memoryStore()` keeps everything in memory, for tests. To write
 another store, run `runStoreContract(() => myStore())` from `@sendkora/core/testing`.
+
+## Preferences and unsubscribe
+
+Declare your notification categories and your unsubscribe page; a store is required, since
+each person's choices live there:
+
+```ts
+const mail = createSendkora({
+  providers,
+  routes,
+  store,
+  preferences: {
+    categories: [
+      { id: "security", kind: "transactional", required: true }, // always sent
+      { id: "product-news", kind: "marketing" }, // sent unless turned off
+      { id: "digest", kind: "marketing", default: false }, // opt-in
+    ],
+    unsubscribeUrl: "https://app.example.com/unsubscribe", // https in production
+    secret: process.env.SENDKORA_UNSUBSCRIBE_SECRET, // 32 characters at least
+  },
+});
+
+await mail.send({ from, to, subject, react, category: "product-news" }); // kind comes from the category
+```
+
+- A recipient who turned the category off is left out: `skipped: [{ address, reason:
+  "preference" }]`. A `required` category is always sent. A choice made for a `tenant` wins
+  over the app-wide one.
+- With `preferences`, a marketing email needs a declared category. It gets the one-click
+  unsubscribe headers (`List-Unsubscribe` and `List-Unsubscribe-Post`, RFC 8058) that Gmail and
+  Yahoo ask of bulk senders, with a link signed by `secret`.
+- Put the same link in the email's footer: `await mail.preferences.url({ address, category,
+  tenant })`, or `unsubscribeUrl` in `@sendkora/templates`.
+- An `unsubscribed` webhook event (Brevo, Mailgun) turns off the email's category.
+
+Your unsubscribe page reads the link's `token`:
+
+```ts
+// GET /unsubscribe?token=…: show the page (for example with @sendkora/react)
+const state = await mail.preferences.get(token); // null for a forged or broken link
+// POST /unsubscribe?token=…: a mail app's one-click request, or the page's form
+export const POST = (request: Request) => mail.preferences.handle(request);
+```
+
+`handle()` answers a one-click request with 200, and saves a form (`category` lists the
+categories shown, `subscribed` the ticked ones) before redirecting back to the page with
+`saved=1`. `mail.preferences.update(token, changes)` saves from your own code. A visit alone
+changes nothing: mail scanners open links. Links do not expire; a new `secret` breaks every
+link already sent.
 
 ## Testing your app
 

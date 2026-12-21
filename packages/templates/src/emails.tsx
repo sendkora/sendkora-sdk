@@ -11,6 +11,7 @@ import {
   magicLink,
   type ResetPasswordProps,
   resetPassword,
+  STRINGS,
   type VerificationCodeProps,
   verificationCode,
   type WelcomeProps,
@@ -52,6 +53,8 @@ export const defineConfig = (config: SendkoraConfig): SendkoraConfig => config;
 export interface EmailOptions {
   template?: ModelId | Model;
   locale?: Locale;
+  /** Adds an unsubscribe link to the footer: `mail.preferences.url(...)` for marketing emails. */
+  unsubscribeUrl?: string;
 }
 
 function resolve(template: ModelId | Model): Model {
@@ -77,7 +80,13 @@ export function createEmails(config: SendkoraConfig) {
     (props: P, options: EmailOptions = {}): ReactElement => {
       const locale = options.locale ?? config.locale ?? "en";
       const model = options.template ? resolve(options.template) : base;
-      const content = build(props, { theme, locale, timeZone: config.timeZone ?? "UTC" });
+      const built = build(props, { theme, locale, timeZone: config.timeZone ?? "UTC" });
+      const content = options.unsubscribeUrl
+        ? {
+            ...built,
+            unsubscribe: { label: STRINGS[locale].unsubscribe, url: options.unsubscribeUrl },
+          }
+        : built;
       return createElement(model, { theme, content, locale });
     };
   return {

@@ -87,3 +87,25 @@ describe("catalog", () => {
     ]);
   });
 });
+
+describe("unsubscribe link", () => {
+  const emails = createEmails({
+    template: "letter",
+    theme: { name: "Acme", brand: "#0F766E" },
+    locale: "fr",
+  });
+  const url = "https://acme.test/unsubscribe?token=abc";
+
+  test("every model shows it in the footer when asked, none without", async () => {
+    for (const template of catalog.models.map((model) => model.id)) {
+      const html = await render(
+        emails.custom({ title: "News" }, { template, unsubscribeUrl: url }),
+      );
+      expect(html).toContain(`href="${url.replace("&", "&amp;")}"`);
+      expect(html).toContain("Se désinscrire");
+      expect(await render(emails.custom({ title: "News" }, { template }))).not.toContain(
+        "Se désinscrire",
+      );
+    }
+  });
+});

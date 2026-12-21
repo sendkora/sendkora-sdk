@@ -4,6 +4,7 @@
  */
 import type { Store, Tag } from "@sendkora/core";
 import {
+  boolean,
   index,
   integer,
   jsonb,
@@ -103,6 +104,29 @@ export const sendkoraSuppressions = pgTable(
   (t) => [uniqueIndex("sendkora_suppressions_address_tenant_key").on(t.address, t.tenant)],
 );
 
+/** One person's choice for one category; without a tenant it holds for the whole app. */
+export const sendkoraPreferences = pgTable(
+  "sendkora_preferences",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    address: text("address").notNull(),
+    tenant: text("tenant"),
+    category: text("category").notNull(),
+    subscribed: boolean("subscribed").notNull(),
+    updatedAt: at("updated_at").notNull(),
+  },
+  (t) => [
+    uniqueIndex("sendkora_preferences_address_tenant_category_key").on(
+      t.address,
+      t.tenant,
+      t.category,
+    ),
+    index("sendkora_preferences_address_idx").on(t.address),
+  ],
+);
+
 /** Sendkora's store on PostgreSQL (node-postgres, postgres.js, Neon, PGlite…). */
 export function drizzleStore(db: PgDatabase<PgQueryResultHKT, Record<string, unknown>>): Store {
   return createStore(db, {
@@ -110,5 +134,6 @@ export function drizzleStore(db: PgDatabase<PgQueryResultHKT, Record<string, unk
     recipients: sendkoraRecipients,
     events: sendkoraEvents,
     suppressions: sendkoraSuppressions,
+    preferences: sendkoraPreferences,
   });
 }

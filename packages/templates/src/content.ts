@@ -28,6 +28,8 @@ export interface EmailContent {
   meta?: EmailRow[];
   note?: string;
   reason: string;
+  /** The footer's unsubscribe link (marketing emails). */
+  unsubscribe?: { label: string; url: string };
 }
 
 export interface ContentContext {

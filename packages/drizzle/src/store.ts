@@ -10,6 +10,7 @@ import {
   limitOf,
   MAX_LIMIT,
   type NormalizedEvent,
+  type Preference,
   type Store,
   type StoredEmail,
   type StoredRecipient,
@@ -32,7 +33,13 @@ import {
 // biome-ignore lint/suspicious/noExplicitAny: pg, mysql and sqlite builders have the same API but unrelated types
 type Any = any;
 type Row = Record<string, Any>;
-export type SendkoraTables = { emails: Any; recipients: Any; events: Any; suppressions: Any };
+export type SendkoraTables = {
+  emails: Any;
+  recipients: Any;
+  events: Any;
+  suppressions: Any;
+  preferences: Any;
+};
 
 const DATES = [
   "deliveredAt",
@@ -92,16 +99,21 @@ const toSuppression = (row: Row): Suppression => {
   const { id: _id, ...rest } = row;
   return defined(rest) as Suppression;
 };
+const toPreference = (row: Row): Preference => {
+  const { id: _id, ...rest } = row;
+  // SQLite drivers without Drizzle's boolean mode would hand back 0 or 1.
+  return { ...defined(rest), subscribed: Boolean(row.subscribed) } as Preference;
+};
 
 export function createStore(db: Any, t: SendkoraTables): Store {
-  const { emails: E, recipients: R, events: V, suppressions: S } = t;
+  const { emails: E, recipients: R, events: V, suppressions: S, preferences: P } = t;
   const newestFirst = [desc(E.createdAt), desc(E.id)];
 
   /** The where of a tenant: no tenant is the app-wide row, not "any tenant". */
   const tenantIs = (column: Any, tenant?: string) =>
     tenant === undefined ? isNull(column) : eq(column, tenant);
-  const appliesTo = (tenant?: string) =>
-    tenant === undefined ? isNull(S.tenant) : or(isNull(S.tenant), eq(S.tenant, tenant));
+  const appliesTo = (tenant?: string, column: Any = S.tenant) =>
+    tenant === undefined ? isNull(column) : or(isNull(column), eq(column, tenant));
   const emailsWhereRecipient = (condition: Any) =>
     inArray(E.id, db.select({ id: R.emailId }).from(R).where(condition));
 
@@ -257,6 +269,47 @@ export function createStore(db: Any, t: SendkoraTables): Store {
         .where(and(eq(S.address, address.toLowerCase()), tenantIs(S.tenant, tenant)));
     },
 
+    async preferences({ addresses, category, tenant }) {
+      const lower = [...new Set(addresses.map((address) => address.toLowerCase()))];
+      const found: Preference[] = [];
+      for (const slice of slices(lower, MAX_PARAMS)) {
+        const rows: Row[] = await db
+          .select()
+          .from(P)
+          .where(
+            and(
+              inArray(P.address, slice),
+              category !== undefined ? eq(P.category, category) : undefined,
+              appliesTo(tenant || undefined, P.tenant),
+            ),
+          );
+        found.push(...rows.map(toPreference));
+      }
+      return found;
+    },
+
+    async setPreference({ address, tenant: given, category, subscribed }) {
+      const lower = address.toLowerCase();
+      const tenant = given || undefined;
+      const where = and(eq(P.address, lower), tenantIs(P.tenant, tenant), eq(P.category, category));
+      const updatedAt = new Date();
+      // Looked up first, like suppressions: a unique index lets two app-wide (NULL) rows in.
+      const replace = async () => {
+        const found = await one(db.select({ id: P.id }).from(P).where(where));
+        if (found) await db.update(P).set({ subscribed, updatedAt }).where(eq(P.id, found.id));
+        return Boolean(found);
+      };
+      if (await replace()) return;
+      try {
+        await db
+          .insert(P)
+          .values({ address: lower, tenant: tenant ?? null, category, subscribed, updatedAt });
+      } catch (error) {
+        // Created at the same moment by another request: replace that one.
+        if (!isConflict(error) || !(await replace())) throw error;
+      }
+    },
+
     async stats(query) {
       // shortcut: aggregation in memory, move to an SQL groupBy once an app passes ~100,000 recipients per period.
       const where = and(
@@ -318,7 +371,8 @@ export function createStore(db: Any, t: SendkoraTables): Store {
 
     async recipient(address, tenant) {
       const lower = address.toLowerCase();
-      const [rows, suppressions] = await Promise.all([
+      const scope = (column: Any) => (tenant === undefined ? undefined : appliesTo(tenant, column));
+      const [rows, suppressions, preferences] = await Promise.all([
         db
           .select()
           .from(E)
@@ -329,12 +383,18 @@ export function createStore(db: Any, t: SendkoraTables): Store {
         db
           .select()
           .from(S)
-          .where(and(eq(S.address, lower), tenant === undefined ? undefined : appliesTo(tenant)))
+          .where(and(eq(S.address, lower), scope(S.tenant)))
           .orderBy(asc(S.createdAt)),
+        db
+          .select()
+          .from(P)
+          .where(and(eq(P.address, lower), scope(P.tenant)))
+          .orderBy(asc(P.category)),
       ]);
       return {
         emails: await withRecipients(rows),
         suppressions: (suppressions as Row[]).map(toSuppression),
+        preferences: (preferences as Row[]).map(toPreference),
       };
     },
 

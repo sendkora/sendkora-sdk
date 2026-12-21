@@ -13,7 +13,15 @@ export {
 export { type DomainSetup, dmarcRecord, normalizeDomain } from "./domains.ts";
 export { memoryStore } from "./memory.ts";
 export type { SendAttachment, SendError, SendErrorName, SendInput } from "./message.ts";
+export type {
+  CategoryState,
+  LinkSubject,
+  PreferenceCategory,
+  PreferenceState,
+  Preferences,
+  PreferencesOptions,
+} from "./preferences.ts";
 export * from "./store.ts";
 export * from "./types.ts";
 
-export const VERSION = "0.2.0";
+export const VERSION = "0.3.0";

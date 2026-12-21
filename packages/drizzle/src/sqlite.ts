@@ -100,6 +100,29 @@ export const sendkoraSuppressions = sqliteTable(
   (t) => [uniqueIndex("sendkora_suppressions_address_tenant_key").on(t.address, t.tenant)],
 );
 
+/** One person's choice for one category; without a tenant it holds for the whole app. */
+export const sendkoraPreferences = sqliteTable(
+  "sendkora_preferences",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    address: text("address").notNull(),
+    tenant: text("tenant"),
+    category: text("category").notNull(),
+    subscribed: integer("subscribed", { mode: "boolean" }).notNull(),
+    updatedAt: at("updated_at").notNull(),
+  },
+  (t) => [
+    uniqueIndex("sendkora_preferences_address_tenant_category_key").on(
+      t.address,
+      t.tenant,
+      t.category,
+    ),
+    index("sendkora_preferences_address_idx").on(t.address),
+  ],
+);
+
 /** Sendkora's store on SQLite (bun:sqlite, better-sqlite3, libSQL, D1…). */
 export function drizzleStore(
   db: BaseSQLiteDatabase<"sync" | "async", unknown, Record<string, unknown>>,
@@ -109,5 +132,6 @@ export function drizzleStore(
     recipients: sendkoraRecipients,
     events: sendkoraEvents,
     suppressions: sendkoraSuppressions,
+    preferences: sendkoraPreferences,
   });
 }

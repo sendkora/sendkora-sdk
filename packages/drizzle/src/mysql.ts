@@ -4,6 +4,7 @@
  */
 import type { Store, Tag } from "@sendkora/core";
 import {
+  boolean,
   datetime,
   index,
   int,
@@ -112,6 +113,29 @@ export const sendkoraSuppressions = mysqlTable(
   (t) => [uniqueIndex("sendkora_suppressions_address_tenant_key").on(t.address, t.tenant)],
 );
 
+/** One person's choice for one category; without a tenant it holds for the whole app. */
+export const sendkoraPreferences = mysqlTable(
+  "sendkora_preferences",
+  {
+    id: id("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    address: address("address").notNull(),
+    tenant: tenant("tenant"),
+    category: tenant("category").notNull(),
+    subscribed: boolean("subscribed").notNull(),
+    updatedAt: at("updated_at").notNull(),
+  },
+  (t) => [
+    uniqueIndex("sendkora_preferences_address_tenant_category_key").on(
+      t.address,
+      t.tenant,
+      t.category,
+    ),
+    index("sendkora_preferences_address_idx").on(t.address),
+  ],
+);
+
 /** Sendkora's store on MySQL or MariaDB (mysql2, PlanetScale…). */
 export function drizzleStore(
   db: MySqlDatabase<MySqlQueryResultHKT, PreparedQueryHKTBase, Record<string, unknown>>,
@@ -121,5 +145,6 @@ export function drizzleStore(
     recipients: sendkoraRecipients,
     events: sendkoraEvents,
     suppressions: sendkoraSuppressions,
+    preferences: sendkoraPreferences,
   });
 }

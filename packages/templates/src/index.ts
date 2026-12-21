@@ -48,6 +48,7 @@ export {
   rowText,
   Shell,
   type ShellProps,
+  Unsubscribe,
 } from "./shell.tsx";
 export {
   defineTheme,

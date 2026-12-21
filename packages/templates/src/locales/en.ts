@@ -5,6 +5,7 @@ const days = (n: number) => plural(n, "day", "days");
 
 export const en = {
   fallback: "Button not working? Paste this link into your browser:",
+  unsubscribe: "Unsubscribe",
   requestedAt: "Requested on",
   device: "Device",
   location: "Location",

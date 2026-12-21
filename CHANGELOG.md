@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.3.0: preferences and unsubscribe (2026-12-21)
+
+Every package moves to 0.3.0; `@sendkora/react` is new. **Needs a migration**: the stores have a
+fifth table, `sendkora_preferences` (Prisma: copy the `SendkoraPreference` model; Drizzle:
+`drizzle-kit generate` picks up `sendkoraPreferences`).
+
+### @sendkora/core
+
+- `createSendkora({ preferences: { categories, unsubscribeUrl, secret } })`: notification
+  categories (`required`, `default: false` for opt-in), a store is required.
+- `send({ category })`: an unknown category is a validation error; the category gives the
+  `kind`. A recipient who turned the category off is skipped with the reason `preference`; a
+  tenant's choice wins over the app-wide one. With `preferences`, a marketing email needs a
+  category.
+- Marketing emails carry `List-Unsubscribe` and `List-Unsubscribe-Post` (RFC 8058, one click),
+  with a link signed with HMAC-SHA-256. Links do not expire.
+- `mail.preferences`: `url()`, `get(token)`, `update(token, changes)` and `handle(request)` for
+  the unsubscribe page (one-click POST, or the page's form then a redirect).
+- An `unsubscribed` webhook event (Brevo, Mailgun) turns off the email's category.
+- `Store` gains `preferences()` and `setPreference()`; `recipient()` also returns the
+  preferences; `purge()` keeps them. `runStoreContract` checks them.
+- Production warns when a marketing route runs without `preferences`.
+
+### @sendkora/prisma and @sendkora/drizzle
+
+- The `sendkora_preferences` table: one row per address, tenant and category.
+
+### @sendkora/templates
+
+- `unsubscribeUrl` in the options of each email adds an unsubscribe link to the footer of the
+  five models ("Unsubscribe", "Se désinscrire").
+
+### @sendkora/react
+
+- `PreferenceCenter` and `Unsubscribe`: forms that post to the page and work without
+  JavaScript, English and French, colours from the page, from 320 px wide.
+
 ## 0.2.0: @sendkora/drizzle (2026-12-21)
 
 `@sendkora/drizzle` joins the 0.2.0 packages; the others do not change.

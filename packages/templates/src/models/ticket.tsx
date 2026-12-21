@@ -1,7 +1,15 @@
 import type { ReactElement } from "react";
 import { Button, Column, Container, Heading, Row, Section, Text } from "react-email";
 import { STRINGS } from "../content.ts";
-import { Fallback, footerLine, Logo, MONO, type ModelProps, Shell } from "../shell.tsx";
+import {
+  Fallback,
+  footerLine,
+  Logo,
+  MONO,
+  type ModelProps,
+  Shell,
+  Unsubscribe,
+} from "../shell.tsx";
 import { palette } from "../theme.ts";
 
 /** ticket: an accent band, a tinted panel and a monospaced stub under a dashed tear line. */
@@ -252,6 +260,7 @@ export function Ticket({ theme, content: ct, locale }: ModelProps): ReactElement
           >
             {ct.reason}
           </Text>
+          <Unsubscribe content={ct} color={c.muted} />
         </Section>
       </Container>
     </Shell>
