@@ -46,18 +46,26 @@ jobs:
         working-directory: packages/cli
 
   mysql:
-    name: test with MySQL
+    name: test with ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: mysql:8.4
+            ping: mysqladmin ping -ptest
+          - image: mariadb:11.4
+            ping: mariadb-admin ping -ptest
     runs-on: ubuntu-latest
     services:
       mysql:
-        image: mysql:8.4
+        image: ${{ matrix.image }}
         env:
           MYSQL_ROOT_PASSWORD: test
           MYSQL_DATABASE: sendkora
         ports:
           - 3306:3306
         options: >-
-          --health-cmd="mysqladmin ping -ptest"
+          --health-cmd="${{ matrix.ping }}"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=20

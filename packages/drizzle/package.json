@@ -50,7 +50,7 @@
   },
   "peerDependencies": {
     "@sendkora/core": "workspace:^",
-    "drizzle-orm": ">=0.40.0"
+    "drizzle-orm": ">=0.40.0 <1"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",

@@ -10,7 +10,7 @@ suppressions and the stats, in your own database. PostgreSQL, MySQL (and MariaDB
 bun add @sendkora/core @sendkora/drizzle
 ```
 
-`drizzle-orm` 0.40 or later is a peer dependency: your app already has it.
+`drizzle-orm` 0.40 to 0.45 is a peer dependency: your app already has it.
 
 ## 1. Add the tables
 
@@ -34,8 +34,19 @@ bunx drizzle-kit migrate
 | `sendkora_events`       | `sendkoraEvents`       | Each webhook event once (its `dedupe_key` is the key)         |
 | `sendkora_suppressions` | `sendkoraSuppressions` | Addresses that must not receive email, app-wide or per tenant |
 
-The columns are the same as in `@sendkora/prisma`, so an app can move from one to the other
-without touching its data. Email bodies are never stored.
+Email bodies are never stored.
+
+### Coming from `@sendkora/prisma`
+
+The tables and columns have the same names, but the two tools do not create them identically:
+moving an existing database needs a migration, not just a new store.
+
+- **SQLite:** Drizzle stores dates as milliseconds, Prisma 7 as ISO text. Convert the date
+  columns first, or date filters, stats and purge miss the old rows.
+- **PostgreSQL:** Drizzle uses `timestamptz(3)`. Prisma's default `timestamp(3)` columns must be
+  converted (`ALTER COLUMN … TYPE timestamptz(3) USING … AT TIME ZONE 'UTC'`).
+- **Every database:** constraint names and MySQL column lengths differ. Let `drizzle-kit
+  generate` produce the changes against your database and review them before you run them.
 
 ## 2. Pass the store
 

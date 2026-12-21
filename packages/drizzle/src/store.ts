@@ -49,13 +49,28 @@ const UNIQUE_CODES = new Set([
   "SQLITE_CONSTRAINT_PRIMARYKEY",
   "SQLITE_CONSTRAINT_UNIQUE",
 ]);
+// D1 and some serverless drivers give only a message.
+const UNIQUE_MESSAGE = /UNIQUE constraint failed|Duplicate entry/;
 
 /** A unique-key violation, wherever the driver and Drizzle put its code. */
 export function isConflict(error: unknown): boolean {
   for (let e = error as Row | undefined, depth = 0; e && depth < 5; e = e.cause, depth++)
-    if (UNIQUE_CODES.has(e.code) || e.errno === 1062) return true;
+    if (
+      UNIQUE_CODES.has(e.code) ||
+      UNIQUE_CODES.has(e.extendedCode) ||
+      e.errno === 1062 ||
+      UNIQUE_MESSAGE.test(String(e.message ?? ""))
+    )
+      return true;
   return false;
 }
+
+/** D1 binds at most 100 parameters per query; lists are sent in slices below that. */
+const MAX_PARAMS = 90;
+const slices = <T>(list: T[], size: number): T[][] =>
+  Array.from({ length: Math.ceil(list.length / size) }, (_, i) =>
+    list.slice(i * size, (i + 1) * size),
+  );
 
 /** Keeps only the fields that hold a value: null in the database is "absent" in Sendkora. */
 const defined = <T extends Row>(row: T) =>
@@ -108,17 +123,13 @@ export function createStore(db: Any, t: SendkoraTables): Store {
   /** Rows of emails with their recipients; `recipients` reads them for every row at once. */
   async function withRecipients(rows: Row[], recipients?: Row[]): Promise<StoredEmail[]> {
     if (!rows.length) return [];
-    const all =
-      recipients ??
-      (await db
-        .select()
-        .from(R)
-        .where(
-          inArray(
-            R.emailId,
-            rows.map((row) => row.id),
-          ),
-        ));
+    const all: Row[] = recipients ?? [];
+    if (!recipients)
+      for (const ids of slices(
+        rows.map((row) => row.id),
+        MAX_PARAMS,
+      ))
+        all.push(...(await db.select().from(R).where(inArray(R.emailId, ids))));
     const byEmail = new Map<string, Row[]>();
     for (const recipient of all)
       byEmail.set(recipient.emailId, [...(byEmail.get(recipient.emailId) ?? []), recipient]);
@@ -145,15 +156,22 @@ export function createStore(db: Any, t: SendkoraTables): Store {
     async saveEmail(email) {
       await db.insert(E).values(pick(E, email));
       if (!email.recipients.length) return;
+      const rows = email.recipients.map((recipient) =>
+        pick(R, { ...recipient, emailId: email.id }),
+      );
+      const perInsert = Math.floor(MAX_PARAMS / Object.keys(getTableColumns(R)).length);
       try {
-        await db
-          .insert(R)
-          .values(
-            email.recipients.map((recipient) => pick(R, { ...recipient, emailId: email.id })),
-          );
+        for (const slice of slices(rows, perInsert)) await db.insert(R).values(slice);
       } catch (error) {
         // No email without its recipients: a transaction would do, but sync SQLite drivers take none.
-        await db.delete(E).where(eq(E.id, email.id));
+        await db
+          .delete(R)
+          .where(eq(R.emailId, email.id))
+          .catch(() => {});
+        await db
+          .delete(E)
+          .where(eq(E.id, email.id))
+          .catch(() => {});
         throw error;
       }
     },
@@ -210,11 +228,15 @@ export function createStore(db: Any, t: SendkoraTables): Store {
     async suppressed(addresses, tenant) {
       const lower = [...new Set(addresses.map((address) => address.toLowerCase()))];
       if (!lower.length) return [];
-      const rows: Row[] = await db
-        .select({ address: S.address })
-        .from(S)
-        .where(and(inArray(S.address, lower), appliesTo(tenant)));
-      return [...new Set(rows.map((row) => row.address as string))];
+      const found = new Set<string>();
+      for (const slice of slices(lower, MAX_PARAMS)) {
+        const rows: Row[] = await db
+          .select({ address: S.address })
+          .from(S)
+          .where(and(inArray(S.address, slice), appliesTo(tenant)));
+        for (const row of rows) found.add(row.address);
+      }
+      return [...found];
     },
 
     async suppress({ address, tenant, reason }) {
