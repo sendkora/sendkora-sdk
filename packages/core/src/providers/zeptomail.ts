@@ -19,8 +19,12 @@ import {
   toBase64,
 } from "../util.ts";
 
-/** Zoho's ZeptoMail hosts by region; anything else is refused (no request to another host). */
-export const ZEPTOMAIL_HOST = /^api\.zeptomail\.(com|eu|in|com\.au|jp|ca|sa|com\.cn)$/;
+/**
+ * The hosts of ZeptoMail by region, and those of Zoho CPaaS, which serves the same API; anything
+ * else is refused (no request to another host).
+ */
+export const ZEPTOMAIL_HOST =
+  /^(api\.zeptomail\.(com|eu|in|com\.au|jp|ca|sa|com\.cn)|cpaas\.(zoho\.(com|eu|in|com\.au|jp|sa|com\.cn)|zohocloud\.ca))$/;
 
 const KEY_HEADER = "x-sendkora-webhook-key";
 const SIGNATURE_HEADER = "producer-signature";
@@ -29,7 +33,7 @@ const MAX_SKEW_MS = 10 * 60 * 1000;
 export type ZeptomailOptions = {
   /** The Send Mail token, with or without its `Zoho-enczapikey ` prefix. */
   apiKey: string;
-  /** api.zeptomail.com by default; api.zeptomail.eu for an EU account. */
+  /** The one on your API page: api.zeptomail.com by default, api.zeptomail.eu, cpaas.zoho.com… */
   host?: string;
   /** Sent back by ZeptoMail in `x-sendkora-webhook-key`, or used to check its signature. */
   webhookSecret?: string;

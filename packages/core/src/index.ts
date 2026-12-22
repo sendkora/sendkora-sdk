@@ -25,4 +25,4 @@ export type { Queue, SendJob } from "./queue.ts";
 export * from "./store.ts";
 export * from "./types.ts";
 
-export const VERSION = "0.4.0";
+export const VERSION = "0.4.1";
