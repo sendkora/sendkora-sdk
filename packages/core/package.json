@@ -1,6 +1,6 @@
 {
   "name": "@sendkora/core",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Send email from TypeScript servers through ZeptoMail, Amazon SES, Emailit, Brevo, Mailgun or SMTP, with failover, signed webhooks and Mailpit in development.",
   "keywords": [
     "email",

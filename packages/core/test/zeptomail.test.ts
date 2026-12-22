@@ -46,9 +46,31 @@ describe("ZeptoMail", () => {
     expect(api.calls[0]?.url).toBe("https://api.zeptomail.com/v1.1/email");
   });
 
-  test("refuses a host outside Zoho's without calling it", async () => {
+  test.each([
+    "cpaas.zoho.com",
+    "cpaas.zoho.eu",
+    "cpaas.zoho.in",
+    "cpaas.zoho.com.au",
+    "cpaas.zoho.jp",
+    "cpaas.zoho.sa",
+    "cpaas.zoho.com.cn",
+    "cpaas.zohocloud.ca",
+  ])("sends to Zoho CPaaS, which serves the same API: %s", async (host) => {
+    const api = replies([201, { request_id: "req-1" }]);
+    const zepto = zeptomail({ apiKey: "k", host, fetch: api.fetch });
+    expect((await zepto.send(message())).providerMessageId).toBe("req-1");
+    expect(api.calls[0]?.url).toBe(`https://${host}/v1.1/email`);
+  });
+
+  test.each([
+    "evil.test",
+    "cpaas.zoho.com.evil.test",
+    "evil-cpaas.zoho.com",
+    "mail.zoho.com",
+    "cpaas.zoho.com/x",
+  ])("refuses a host outside Zoho's without calling it: %s", async (host) => {
     const api = replies([200, {}]);
-    const zepto = zeptomail({ apiKey: "k", host: "evil.test", fetch: api.fetch });
+    const zepto = zeptomail({ apiKey: "k", host, fetch: api.fetch });
     expect(await rejection(zepto.send(message()))).toMatchObject({ temporary: false });
     expect(api.calls).toHaveLength(0);
   });

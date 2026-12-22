@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1 (2026-12-22)
+
+Only `@sendkora/core` changes.
+
+- `zeptomail({ host })` accepts the hosts of Zoho CPaaS (`cpaas.zoho.com` and its regions), which
+  serve the same API. They were refused with `zeptomail_auth_failed`.
+
 ## 0.4.0: the queue (2026-12-22)
 
 Every package moves to 0.4.0. No migration: the tables do not change.

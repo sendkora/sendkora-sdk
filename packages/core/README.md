@@ -227,7 +227,7 @@ back to a real provider. Start it with
 | Test       | `@sendkora/core/test`      | both          |              | The ones you post                                 |
 
 ```ts
-zeptomail({ apiKey, webhookSecret?, host? }) // host: api.zeptomail.eu for an EU account
+zeptomail({ apiKey, webhookSecret?, host? }) // host: the one on your API page (api.zeptomail.eu, cpaas.zoho.com…)
 ses({ region, accessKeyId, secretAccessKey, sessionToken?, configurationSet?, topicArn?, useTenants? })
 emailit({ apiKey, webhookSecret? })
 brevo({ apiKey, webhookSecret? })
