@@ -55,7 +55,14 @@ export const ableRoute = (
 
 export type Delivery =
   | { ok: true; provider: string; result: SendResult; attempts: number }
-  | { ok: false; reason: "no_provider" | "failed"; error?: ProviderError; attempts: number };
+  | {
+      ok: false;
+      reason: "no_provider" | "failed";
+      error?: ProviderError;
+      attempts: number;
+      /** A provider was only down: the same route may work later. */
+      temporary?: boolean;
+    };
 
 const sleep = (seconds: number) =>
   seconds > 0 ? new Promise((resolve) => setTimeout(resolve, seconds * 1000)) : Promise.resolve();
@@ -92,5 +99,11 @@ export async function deliver(
       });
     }
   }
-  return { ok: false, reason: "failed", error: lastError, attempts: attempts.length };
+  return {
+    ok: false,
+    reason: "failed",
+    error: lastError,
+    attempts: attempts.length,
+    temporary: attempts.some((attempt) => attempt.outcome === "temporary"),
+  };
 }

@@ -60,7 +60,7 @@ const conflict = () => Object.assign(new Error("Unique constraint failed"), { co
 
 /**
  * A stand-in for the generated client that understands only the query shapes the adapter
- * uses (equality, null, in, gte/lt, OR, recipients.some, orderBy, take, include) and behaves
+ * uses (equality, null, in, not, gte/lt, OR, recipients.some, orderBy, take, include) and behaves
  * like the database: unique keys raise P2002, `undefined` filters nothing, deleting an email
  * cascades to its recipients and events (onDelete: Cascade in schema.prisma).
  */
@@ -90,6 +90,7 @@ function fakePrisma(): PrismaLike {
       return Object.entries(condition as Row).every(([operator, operand]) => {
         if (operator === "in") return (operand as unknown[]).some((each) => same(value, each));
         if (operator === "gte") return (value as Date) >= (operand as Date);
+        if (operator === "not") return !same(value, operand);
         if (operator === "lt") return (value as Date) < (operand as Date);
         throw new Error(`unknown operator ${operator}`);
       });

@@ -26,6 +26,7 @@ bun add react-email               # if templates are React Email
 bun add @sendkora/templates react react-email   # to use the ready models
 bun add aws4fetch                 # if a provider is Amazon SES
 bun add nodemailer                # if a provider is SMTP
+bun add pg-boss                   # if the app has PostgreSQL and emails must outlive an outage
 ```
 
 ## 3. Create one client, in server code only
@@ -37,6 +38,10 @@ import `@sendkora/core` from a file that can reach the browser: it throws there 
   and to its startup validation if it has one.
 - Name the route's providers in order of preference; put SMTP or a second provider last for
   failover.
+- Add a `queue` (core README, "Queue") when the app already has a worker or a job queue, or when
+  losing an email during a provider outage matters. On PostgreSQL use `pgBossQueue(boss)`, and start
+  `queue.work(mail.processJob)` in the worker process: without it nothing is sent. On a platform
+  with no long-running process, plug the platform's queue into `queue.add()` instead.
 - Do not set `mode` in code: `NODE_ENV` decides (production sends, development goes to Mailpit,
   test keeps emails in `mail.outbox`).
 
@@ -69,7 +74,8 @@ bunx @sendkora/cli use card           # writes sendkora.config.ts with the app's
 
 `mail.send()` takes Resend's fields. It returns `{ data, error }` and never throws for a failed
 send: check `error` where the old code caught an exception. Keep `idempotencyKey` on any send a
-retry could repeat (an order confirmation, a payment receipt).
+retry could repeat (an order confirmation, a payment receipt). With a queue, `data.status` is
+`queued`: do not tell the user the email was delivered, read its result in the store.
 
 With Better Auth, the callbacks map to the ready contents:
 

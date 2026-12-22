@@ -11,6 +11,7 @@ function later(ready: Promise<Store>): Store {
       pick(await ready)(...args);
   return {
     saveEmail: call((s) => s.saveEmail),
+    updateQueued: call((s) => s.updateQueued),
     findIdempotent: call((s) => s.findIdempotent),
     applyEvent: call((s) => s.applyEvent),
     suppressed: call((s) => s.suppressed),

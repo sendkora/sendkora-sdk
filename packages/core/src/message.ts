@@ -38,6 +38,8 @@ export type SendInput = {
   idempotencyKey?: string;
   /** The app's customer, for multi-tenant apps. */
   tenant?: string;
+  /** Not before this date: a Date, or ISO 8601 with its time zone. Needs a `queue`. */
+  scheduledAt?: Date | string;
 };
 
 export type SendErrorName =
@@ -46,6 +48,7 @@ export type SendErrorName =
   | "provider_error"
   | "mailpit_unavailable"
   | "missing_dependency"
+  | "queue_unavailable"
   | "internal_error";
 
 /** Resend's error shape. Never carries a key: messages pass through the provider's masks. */
@@ -166,6 +169,16 @@ function read(input: SendInput, id: string): OutboundMessage {
     tags: tags.map(({ name, value }) => ({ name, value })),
     ...(input.tenant ? { tenant: input.tenant } : {}),
   };
+}
+
+// Without a time zone, the date would depend on the server's.
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:?\d{2})$/i;
+
+/** The date of `scheduledAt`, or null when it is not one. */
+export function readDate(value: unknown): Date | null {
+  if (!(value instanceof Date) && !(typeof value === "string" && ISO_DATE.test(value))) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
 }
 
 /** Checks the input of `send()` and turns it into the message providers receive. */

@@ -132,6 +132,23 @@ export function prismaStore(prisma: PrismaLike): Store {
       });
     },
 
+    async updateQueued(id, { status, attempts, provider, providerMessageId, error, skipped = [] }) {
+      const { count } = await db.sendkoraEmail.updateMany({
+        where: { id, status: "queued" },
+        // `undefined` leaves a column as it is; the error is always replaced.
+        data: { status, attempts, provider, providerMessageId, error: error ?? null },
+      });
+      if (!count) return;
+      const queued = { emailId: id, status: "queued" };
+      for (const { address, reason } of skipped)
+        await db.sendkoraRecipient.updateMany({
+          where: { ...queued, address },
+          data: { status: "skipped", reason },
+        });
+      if (status !== "queued")
+        await db.sendkoraRecipient.updateMany({ where: queued, data: { status } });
+    },
+
     async findIdempotent(key, tenant) {
       const row = await db.sendkoraEmail.findFirst({
         where: { idempotencyKey: key, ...tenantIs(tenant) },
@@ -321,7 +338,9 @@ export function prismaStore(prisma: PrismaLike): Store {
     async purge(before) {
       // Recipients and their events go with their email (onDelete: Cascade).
       await db.sendkoraEvent.deleteMany({ where: { occurredAt: { lt: before } } });
-      const { count } = await db.sendkoraEmail.deleteMany({ where: { createdAt: { lt: before } } });
+      const { count } = await db.sendkoraEmail.deleteMany({
+        where: { createdAt: { lt: before }, status: { not: "queued" } },
+      });
       return count;
     },
   };

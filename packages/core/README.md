@@ -25,6 +25,7 @@ Add the optional dependency of each feature you use:
 | Amazon SES                    | `aws4fetch`                               |
 | SMTP                          | `nodemailer`                              |
 | A database for the log, stats | `@sendkora/prisma` or `@sendkora/drizzle` |
+| The queue on PostgreSQL       | `pg-boss` (12 or later, Node 22.12+)      |
 
 ## Quick start
 
@@ -75,19 +76,21 @@ bytes or base64) and `tags` (`{ name, value }`). Sendkora adds:
 | `category`       | The notification category: preferences, stats (see below)               |
 | `idempotencyKey` | The same key sends once; a retried call returns the first result (1)    |
 | `tenant`         | Your customer, in a multi-tenant app: suppressions and stats per tenant |
+| `scheduledAt`    | A `Date`, or ISO 8601 with its time zone: not before then (2)           |
 
-(1) Needs a store, and covers retries one after the other: a call whose first try failed sends
-again, and two calls running at the same time with the same key can both send (until the queue
-of 0.2).
+(1) Needs a store. A call whose first try failed sends again. Without a [queue](#queue), two
+calls running at the same time with the same key can both send; with one, a single email leaves.
+
+(2) Needs a [queue](#queue).
 
 `send()` never throws for a failed send. It returns `{ data, error }`:
 
-- `data`: `{ id, status: "sent" | "skipped", provider?, skipped }`. `skipped` lists the
+- `data`: `{ id, status: "sent" | "skipped" | "queued", provider?, skipped }`. `skipped` lists the
   addresses left out, each with its `reason`: `suppressed`, `preference` (the person turned
   the category off), or `no_recipient` for a cc or bcc when nobody is left in `to`. Then the email is not sent and `status` is `"skipped"`.
 - `error`: `{ name, message, statusCode }`, without any secret. `name` is `validation_error`,
-  `no_provider`, `provider_error`, `mailpit_unavailable`, `missing_dependency` or
-  `internal_error`.
+  `no_provider`, `provider_error`, `mailpit_unavailable`, `missing_dependency`,
+  `queue_unavailable` or `internal_error`.
 
 Only an invalid configuration throws, from `createSendkora()` (`SendkoraConfigError`).
 
@@ -101,6 +104,87 @@ Each kind of email has a route: its providers, in order. A temporary error (netw
 A provider that cannot send the message (an inline image, too many recipients, the wrong kind) is
 skipped. If no provider of the route can send it, nothing is sent and `error.name` is
 `no_provider`.
+
+## Queue
+
+Without a queue, `send()` calls the provider and answers with the result: if every provider is
+down, or if the process stops in the middle, the email is lost. With a `queue`, `send()` checks
+the email, records it and answers `status: "queued"`; a worker sends it, and tries again for
+about two and a half hours when every provider is down.
+
+On PostgreSQL, with [pg-boss](https://github.com/timgit/pg-boss), there is no other service to run:
+
+```ts
+import { createSendkora } from "@sendkora/core";
+import { pgBossQueue } from "@sendkora/core/pg-boss";
+import { PgBoss } from "pg-boss";
+
+export const boss = new PgBoss(process.env.DATABASE_URL!);
+boss.on("error", console.error);
+await boss.start(); // creates its tables in the "pgboss" schema
+
+export const queue = pgBossQueue(boss);
+export const mail = createSendkora({ providers, routes, store, queue }); // a store is required
+```
+
+```ts
+// worker.ts: its own process, or the server itself for a small app
+import { boss, mail, queue } from "./mail";
+
+await queue.work(mail.processJob);
+process.on("SIGTERM", () => boss.stop()); // finishes the emails being sent
+```
+
+- **A pass** tries the whole route, with its short retries and its failover. When all that failed
+  is temporary, the next passes come 1 minute, 5 minutes, 30 minutes and 2 hours later. When every
+  provider refuses for good, the email fails at once.
+- **The result** is in the store, not in the answer of `send()`: `store.emails.get(id)`,
+  `store.emails.list({ status: "queued" })`, `store.failures()`. An email that failed is also
+  logged through `logger`.
+- **Unsubscribes and suppressions** are read again when the email leaves: a person who
+  unsubscribed while it waited does not receive it.
+- **`scheduledAt`** holds an email until its date: `send({ ..., scheduledAt: "2027-01-31T09:00:00Z" })`.
+  A past date goes out now. There is no `cancel()` yet.
+- **Twice, rarely:** if a worker is killed between the provider's answer and the store, the email
+  is sent again. Losing it would be worse.
+- **Bodies wait in the queue**, with the codes and links they hold, until the email leaves; pg-boss
+  deletes a job one hour after it ends. The log still never holds a body.
+- Development mode goes through the queue to Mailpit, so the worker must run. Test mode does not
+  use the queue: emails are in `mail.outbox` at once, with their `scheduledAt`.
+
+`pgBossQueue(boss, { name, concurrency })` names the pg-boss queue (`sendkora-send`) and sets how
+many emails one worker sends at the same time (5).
+
+### Another queue
+
+Any queue that takes JSON works. `add()` must resolve once the job is safe, ignore an `id` it
+already has, and the queue must give a job to one worker at a time, and again if `processJob()`
+throws. With BullMQ:
+
+```ts
+const jobs = new Queue("email", { connection });
+const mail = createSendkora({
+  providers,
+  routes,
+  store,
+  queue: {
+    async add(job, { id, delaySeconds }) {
+      await jobs.add("send", job, {
+        jobId: id,
+        delay: delaySeconds * 1000,
+        attempts: 10,
+        backoff: { type: "exponential", delay: 30_000 },
+        removeOnComplete: { age: 3600 },
+        removeOnFail: { age: 3600 },
+      });
+    },
+  },
+});
+new Worker("email", (job) => mail.processJob(job.data), { connection });
+```
+
+A job carries the attachments: check the size limit of your queue (128 KB on Cloudflare Queues). If
+jobs reach your app by HTTP, check that the request comes from your queue before `processJob()`.
 
 ## Modes
 
@@ -234,7 +318,7 @@ await store.emails.get(id); // with its event timeline
 await store.failures();
 await store.recipient("awa@example.com"); // emails, suppressions and preferences
 await store.unsuppress("awa@example.com");
-await mail.purge({ retentionDays: 30 }); // call it daily: suppressions and preferences stay
+await mail.purge({ retentionDays: 30 }); // call it daily: suppressions, preferences and queued emails stay
 ```
 
 Stats count recipients: `sent`, `delivered`, `bounced`, `complained`, `failed`, `opened`,
@@ -311,7 +395,8 @@ test failover in production mode.
 - Keys never appear in an error, a log or an event: they are replaced with `[redacted]`.
 - Webhooks without a valid signature are refused. SES accepts only the configured SNS topic,
   with a certificate from `sns.<region>.amazonaws.com`.
-- Email bodies are never stored.
+- The store never holds the body of an email. With a queue, the body waits in the queue until the
+  email leaves.
 - Importing `@sendkora/core` in a browser bundle throws: it runs on servers only.
 - SMTP requires STARTTLS on a plain port unless you pass `requireTLS: false`. The SMTP host is
   trusted configuration: if your users can type it, check it yourself.

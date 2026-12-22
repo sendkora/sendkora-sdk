@@ -6,6 +6,7 @@
 import type { EmailKind, NormalizedEvent, Tag } from "./types.ts";
 
 export type RecipientStatus =
+  | "queued"
   | "sent"
   | "delivered"
   | "delayed"
@@ -37,7 +38,8 @@ export type StoredEmail = {
   kind: EmailKind;
   category?: string;
   tags: Tag[];
-  status: "sent" | "failed" | "skipped";
+  /** `queued`: waiting in the queue for its first or its next try. */
+  status: "queued" | "sent" | "failed" | "skipped";
   provider?: string;
   providerMessageId?: string;
   attempts: number;
@@ -46,6 +48,18 @@ export type StoredEmail = {
   idempotencyKey?: string;
   createdAt: Date;
   recipients: StoredRecipient[];
+};
+
+/** What one pass of the worker changes on an email that was still queued. */
+export type QueuedUpdate = {
+  status: StoredEmail["status"];
+  attempts: number;
+  provider?: string;
+  providerMessageId?: string;
+  /** Replaces the last error; left out, it is cleared. */
+  error?: string;
+  /** Recipients left out since the email was queued (suppressed, unsubscribed). */
+  skipped?: { address: string; reason: string }[];
 };
 
 export type Suppression = {
@@ -115,7 +129,14 @@ export type EmailFilter = {
 export type EmailWithEvents = StoredEmail & { events: NormalizedEvent[] };
 
 export interface Store {
+  /** Rejects when an email with this id exists: two calls never save the same email. */
   saveEmail(email: StoredEmail): Promise<void>;
+  /**
+   * Updates an email whose status is `queued`; any other email stays as it is. Its recipients
+   * still `queued` become `skipped` (the ones listed) or take the new status: a recipient that a
+   * webhook moved already keeps its status.
+   */
+  updateQueued(id: string, update: QueuedUpdate): Promise<void>;
   findIdempotent(key: string, tenant?: string): Promise<StoredEmail | null>;
   /** Records the event once (dedupeKey) and updates its recipient. */
   applyEvent(event: NormalizedEvent): Promise<{ duplicate: boolean; email: StoredEmail | null }>;
@@ -140,7 +161,10 @@ export interface Store {
     address: string,
     tenant?: string,
   ): Promise<{ emails: StoredEmail[]; suppressions: Suppression[]; preferences: Preference[] }>;
-  /** Deletes emails and events older than the date; suppressions and preferences stay. Returns emails deleted. */
+  /**
+   * Deletes emails and events older than the date, and returns the number of emails deleted.
+   * Suppressions, preferences and emails still queued stay.
+   */
   purge(before: Date): Promise<number>;
 }
 
@@ -152,7 +176,8 @@ export const limitOf = (limit?: number) =>
 // A later event of lower rank does not undo a higher one: "delayed" never replaces "delivered",
 // but a bounce or a complaint after delivery does.
 const RANK: Record<RecipientStatus, number> = {
-  skipped: -1,
+  skipped: -2,
+  queued: -1,
   sent: 0,
   delayed: 1,
   soft_bounced: 2,

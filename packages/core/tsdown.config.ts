@@ -6,6 +6,7 @@ export default defineConfig({
     "src/index.ts",
     "src/browser.ts",
     "src/testing.ts",
+    "src/pg-boss.ts",
     "src/providers/test.ts",
     "src/providers/zeptomail.ts",
     "src/providers/emailit.ts",

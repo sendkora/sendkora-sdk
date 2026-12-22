@@ -109,6 +109,89 @@ export function runStoreContract(makeStore: () => Store) {
       expect(await store.findIdempotent("order-2", "t1")).toBeNull();
     });
 
+    test("finds the latest email of an idempotency key", async () => {
+      const store = makeStore();
+      const failed = email({ idempotencyKey: "k", status: "failed", createdAt: day("2026-12-01") });
+      const retried = email({ idempotencyKey: "k", createdAt: day("2026-12-02") });
+      await store.saveEmail(failed);
+      await store.saveEmail(retried);
+      expect((await store.findIdempotent("k"))?.id).toBe(retried.id);
+    });
+
+    test("never saves an email over another", async () => {
+      const store = makeStore();
+      const saved = email();
+      await store.saveEmail(saved);
+      const refused = await store.saveEmail({ ...saved, subject: "Other" }).then(
+        () => false,
+        () => true,
+      );
+      expect(refused).toBe(true);
+      const read = await store.emails.get(saved.id);
+      expect(read?.subject).toBe("Hello");
+      expect(read?.recipients).toHaveLength(1);
+    });
+
+    test("updates an email still queued, and only that", async () => {
+      const store = makeStore();
+      const { provider: _p, providerMessageId: _m, ...base } = email();
+      const queued: StoredEmail = {
+        ...base,
+        status: "queued",
+        attempts: 0,
+        recipients: [
+          { address: "a@y.io", type: "to", status: "queued" },
+          { address: "b@y.io", type: "cc", status: "queued" },
+          { address: "c@y.io", type: "cc", status: "queued" },
+        ],
+      };
+      await store.saveEmail(queued);
+      expect((await store.emails.list({ status: "queued" })).map((each) => each.id)).toEqual([
+        queued.id,
+      ]);
+      const range = { from: day("2026-12-01"), to: day("2026-12-31") };
+      expect((await store.stats(range))[0]?.sent ?? 0).toBe(0);
+
+      // A pass that failed: still queued, one recipient left out since.
+      await store.updateQueued(queued.id, {
+        status: "queued",
+        attempts: 3,
+        error: "down",
+        skipped: [{ address: "c@y.io", reason: "suppressed" }],
+      });
+      const waiting = await store.emails.get(queued.id);
+      expect(waiting).toMatchObject({ status: "queued", attempts: 3, error: "down" });
+
+      // A webhook faster than the result: its status stays.
+      await store.applyEvent(event({ emailId: queued.id, recipient: "b@y.io" }));
+      await store.updateQueued(queued.id, {
+        status: "sent",
+        attempts: 4,
+        provider: "zeptomail",
+        providerMessageId: "pm-9",
+      });
+      const sent = await store.emails.get(queued.id);
+      expect(sent).toMatchObject({
+        status: "sent",
+        attempts: 4,
+        provider: "zeptomail",
+        providerMessageId: "pm-9",
+      });
+      expect(sent && "error" in sent).toBe(false);
+      const statuses = Object.fromEntries(
+        (sent?.recipients ?? []).map((each) => [each.address, [each.status, each.reason]]),
+      );
+      expect(statuses).toEqual({
+        "a@y.io": ["sent", undefined],
+        "b@y.io": ["delivered", undefined],
+        "c@y.io": ["skipped", "suppressed"],
+      });
+
+      await store.updateQueued(queued.id, { status: "failed", attempts: 9, error: "late" });
+      expect(await store.emails.get(queued.id)).toMatchObject({ status: "sent", attempts: 4 });
+      await store.updateQueued("missing", { status: "failed", attempts: 1 });
+    });
+
     test("counts recipients by day and by tag", async () => {
       const store = makeStore();
       const first = email({
@@ -207,8 +290,10 @@ export function runStoreContract(makeStore: () => Store) {
       expect((await store.recipient("b@y.io", "t2")).preferences).toHaveLength(2);
     });
 
-    test("purges old emails and events, never suppressions", async () => {
+    test("purges old emails and events, never suppressions nor queued emails", async () => {
       const store = makeStore();
+      const waiting = email({ createdAt: day("2026-10-01"), status: "queued" });
+      await store.saveEmail(waiting);
       const old = email({ createdAt: day("2026-10-01") });
       const recent = email({ createdAt: day("2026-12-01") });
       await store.saveEmail(old);
@@ -219,6 +304,7 @@ export function runStoreContract(makeStore: () => Store) {
       expect(await store.purge(day("2026-11-01"))).toBe(1);
       expect(await store.preferences({ addresses: ["b@y.io"] })).toHaveLength(1);
       expect(await store.emails.get(old.id)).toBeNull();
+      expect((await store.emails.get(waiting.id))?.recipients).toHaveLength(1);
       expect(await store.emails.get(recent.id)).not.toBeNull();
       expect(await store.suppressed(["b@y.io"])).toEqual(["b@y.io"]);
     });

@@ -1,8 +1,8 @@
 # Sendkora
 
 > TypeScript SDK to send email through ZeptoMail, Amazon SES, Emailit, Brevo, Mailgun or SMTP,
-> with failover between providers, signed webhooks, a log and stats in the app's own database,
-> React Email, and Mailpit in development. Resend-shaped API: `send()` returns `{ data, error }`.
+> with failover between providers, a queue (pg-boss or your own) with scheduled sends, signed
+> webhooks, a log and stats in the app's own database, React Email, and Mailpit in development. Resend-shaped API: `send()` returns `{ data, error }`.
 > Five email layouts drawn in the app's colours, picked by id with the `sendkora` CLI.
 
 Server only, ESM, Node 20.19+ or Bun. One entry point per provider (`@sendkora/core/ses`…).
@@ -10,7 +10,7 @@ Server only, ESM, Node 20.19+ or Bun. One entry point per provider (`@sendkora/c
 
 ## Docs
 
-- [Core README](https://github.com/sendkora/sendkora-sdk/blob/main/packages/core/README.md): install, sending, modes, providers, webhooks, domains, store, preferences and unsubscribe, security
+- [Core README](https://github.com/sendkora/sendkora-sdk/blob/main/packages/core/README.md): install, sending, queue, modes, providers, webhooks, domains, store, preferences and unsubscribe, security
 - [Templates](https://github.com/sendkora/sendkora-sdk/blob/main/packages/templates/README.md): models, contents, theme, your own model
 - [Gallery](https://sendkora.github.io/sendkora-sdk/): every model with every content, light and dark
 - [Prisma store](https://github.com/sendkora/sendkora-sdk/blob/main/packages/prisma/README.md): models, migration, stats, purge
@@ -21,7 +21,7 @@ Server only, ESM, Node 20.19+ or Bun. One entry point per provider (`@sendkora/c
 
 ## Packages
 
-- `@sendkora/core`: `createSendkora` (with `preferences` and `mail.preferences`), `memoryStore`, `defineProvider`, `ProviderError`; providers at `/zeptomail`, `/ses`, `/emailit`, `/brevo`, `/mailgun`, `/smtp`, `/test`; `runStoreContract` at `/testing`
+- `@sendkora/core`: `createSendkora` (with `preferences` and `mail.preferences`), `memoryStore`, `defineProvider`, `ProviderError`; providers at `/zeptomail`, `/ses`, `/emailit`, `/brevo`, `/mailgun`, `/smtp`, `/test`; the queue `pgBossQueue(boss)` at `/pg-boss` with `mail.processJob`; `runStoreContract` at `/testing`
 - `@sendkora/prisma`: `prismaStore(prisma)` and `schema.prisma`
 - `@sendkora/drizzle`: `drizzleStore(db)` and the five tables, at `/pg`, `/mysql` and `/sqlite`
 - `@sendkora/react`: `PreferenceCenter` and `Unsubscribe`, the pages behind the unsubscribe links (plain forms, English and French)

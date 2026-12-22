@@ -41,7 +41,7 @@ const { data, error } = await mail.send({ ...payload, idempotencyKey: "order-1" 
 | `attachments[].content`        | The same: bytes or base64                                          |
 | `attachments[].path` (a URL)   | Not supported: download the file and pass its bytes                |
 | `attachments[].contentId`      | The same                                                           |
-| `scheduledAt`                  | Not in 0.1 (the queue comes in 0.2): schedule the call in your app |
+| `scheduledAt`                  | The same, as a `Date` or ISO 8601 (no "in 1 min"); needs a `queue` |
 | `{ idempotencyKey }` option    | `idempotencyKey` field (needs a store)                             |
 | `resend.batch.send()`          | One `mail.send()` per email                                        |
 | `data.id`                      | The same, plus `status`, `provider` and `skipped`                  |
