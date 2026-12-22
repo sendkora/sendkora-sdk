@@ -16,7 +16,7 @@ Every package moves to 0.4.0. No migration: the tables do not change.
 - `createSendkora({ queue })`: `send()` records the email, puts it in the queue and answers
   `status: "queued"`; `mail.processJob(job)` sends it from a worker. A pass tries the whole route;
   when every provider is down, new passes come after 1 minute, 5 minutes, 30 minutes and 2 hours.
-- `@sendkora/core/pg-boss`: `pgBossQueue(boss)` keeps the jobs in PostgreSQL (pg-boss 12).
+- `@sendkora/core/pg-boss`: `pgBossQueue(boss)` keeps the jobs in PostgreSQL (pg-boss 12.42 or later).
   Any other queue: write `add(job, { id, delaySeconds })`.
 - `send({ scheduledAt })`: a `Date` or ISO 8601 with its time zone; needs a `queue`.
 - Suppressions and preferences are read again when a queued email leaves.

@@ -10,7 +10,7 @@ type Boss = {
   send(name: string, data: object, options?: object): Promise<string | null>;
   work(
     name: string,
-    options: { localConcurrency: number },
+    options: { localConcurrency: number; burstWhenBatchFull: boolean },
     handler: (jobs: { data: SendJob }[]) => Promise<void>,
   ): Promise<string>;
 };
@@ -25,7 +25,7 @@ const QUEUE_OPTIONS = {
   retryDelay: 30,
   retryBackoff: true,
   retryDelayMax: 3600,
-  // A stopped worker is noticed after a minute instead of when the job expires.
+  // The job of a killed worker is taken back after about 2 minutes, not when it expires.
   heartbeatSeconds: 60,
   deleteAfterSeconds: 3600,
 };
@@ -62,7 +62,9 @@ export function pgBossQueue(
     },
     async work(processJob) {
       await ready();
-      await boss.work(name, { localConcurrency: options.concurrency ?? 5 }, async (jobs) => {
+      // After each email the next one is taken at once: pg-boss waits only when the queue is empty.
+      const work = { localConcurrency: options.concurrency ?? 5, burstWhenBatchFull: true };
+      await boss.work(name, work, async (jobs) => {
         for (const job of jobs) await processJob(job.data);
       });
     },

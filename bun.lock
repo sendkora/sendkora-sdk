@@ -48,7 +48,7 @@
         "@react-email/render": ">=1",
         "aws4fetch": ">=1.0.17",
         "nodemailer": ">=6.9",
-        "pg-boss": ">=12",
+        "pg-boss": ">=12.42",
         "react-email": ">=6",
       },
       "optionalPeers": [

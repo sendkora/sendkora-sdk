@@ -41,8 +41,8 @@ async function until(check: () => boolean | Promise<boolean>) {
 
 const valid = { from: "a@x.io", to: "b@y.io", subject: "S", text: "T" };
 
-function setup(name: string, provider = testProvider()) {
-  const queue = pgBossQueue(boss, { name });
+function setup(name: string, provider = testProvider(), concurrency?: number) {
+  const queue = pgBossQueue(boss, { name, concurrency });
   const store = memoryStore();
   const mail = createSendkora({
     mode: "production",
@@ -73,6 +73,14 @@ describe("pgBossQueue", () => {
     expect(provider.sent[0]?.subject).toBe("Code « 482 913 »");
     expect(provider.sent[0]?.attachments[0]?.content).toEqual(content);
     await until(async () => (await rows("happy"))[0]?.state === "completed");
+  }, 30_000);
+
+  test("empties the queue without a pause between two emails", async () => {
+    const { queue, mail, provider } = setup("fast", testProvider(), 1);
+    for (let i = 0; i < 20; i++) await mail.send(valid);
+    await queue.work(mail.processJob);
+    // pg-boss looks for jobs every 2 seconds: one email per look would take 40 seconds.
+    await until(() => provider.sent.length === 20);
   }, 30_000);
 
   test("plans the next pass when every provider is down", async () => {

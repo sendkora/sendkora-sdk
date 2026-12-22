@@ -25,7 +25,7 @@ Add the optional dependency of each feature you use:
 | Amazon SES                    | `aws4fetch`                               |
 | SMTP                          | `nodemailer`                              |
 | A database for the log, stats | `@sendkora/prisma` or `@sendkora/drizzle` |
-| The queue on PostgreSQL       | `pg-boss` (12 or later, Node 22.12+)      |
+| The queue on PostgreSQL       | `pg-boss` (12.42 or later, Node 22.12+)   |
 
 ## Quick start
 
@@ -146,7 +146,8 @@ process.on("SIGTERM", () => boss.stop()); // finishes the emails being sent
 - **`scheduledAt`** holds an email until its date: `send({ ..., scheduledAt: "2027-01-31T09:00:00Z" })`.
   A past date goes out now. There is no `cancel()` yet.
 - **Twice, rarely:** if a worker is killed between the provider's answer and the store, the email
-  is sent again. Losing it would be worse.
+  is sent again. Losing it would be worse. The emails a killed worker held go out about 2 minutes
+  later, from another worker or after the restart.
 - **Bodies wait in the queue**, with the codes and links they hold, until the email leaves; pg-boss
   deletes a job one hour after it ends. The log still never holds a body.
 - Development mode goes through the queue to Mailpit, so the worker must run. Test mode does not
