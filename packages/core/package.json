@@ -1,6 +1,6 @@
 {
   "name": "@sendkora/core",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Send email from TypeScript servers through ZeptoMail, Amazon SES, Emailit, Brevo, Mailgun or SMTP, with failover, signed webhooks and Mailpit in development.",
   "keywords": [
     "email",
@@ -47,6 +47,11 @@
       "types": "./dist/testing.d.ts",
       "import": "./dist/testing.js",
       "default": "./dist/testing.js"
+    },
+    "./pg-boss": {
+      "types": "./dist/pg-boss.d.ts",
+      "import": "./dist/pg-boss.js",
+      "default": "./dist/pg-boss.js"
     },
     "./zeptomail": {
       "types": "./dist/providers/zeptomail.d.ts",
@@ -95,12 +100,14 @@
     "access": "public"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@react-email/render": "^2.3.2",
     "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "aws4fetch": "^1.0.20",
     "nodemailer": "^10.6.7",
+    "pg-boss": "^12.43.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-email": "^6.11.21"
@@ -109,6 +116,7 @@
     "@react-email/render": ">=1",
     "aws4fetch": ">=1.0.17",
     "nodemailer": ">=6.9",
+    "pg-boss": ">=12.42",
     "react-email": ">=6"
   },
   "peerDependenciesMeta": {
@@ -119,6 +127,9 @@
       "optional": true
     },
     "nodemailer": {
+      "optional": true
+    },
+    "pg-boss": {
       "optional": true
     },
     "react-email": {

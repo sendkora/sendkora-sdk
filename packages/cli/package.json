@@ -1,6 +1,6 @@
 {
   "name": "@sendkora/cli",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Pick a Sendkora email layout, read your app's colours from its CSS, copy a model into your app and preview every email in Mailpit.",
   "keywords": [
     "email",

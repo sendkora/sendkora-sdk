@@ -27,6 +27,7 @@ import {
   inArray,
   isNull,
   lt,
+  ne,
   or,
 } from "drizzle-orm";
 
@@ -186,6 +187,25 @@ export function createStore(db: Any, t: SendkoraTables): Store {
           .catch(() => {});
         throw error;
       }
+    },
+
+    async updateQueued(id, { status, attempts, provider, providerMessageId, error, skipped = [] }) {
+      const queued = and(eq(E.id, id), eq(E.status, "queued"));
+      // Looked up first: the drivers do not agree on how they count updated rows.
+      if (!(await one(db.select({ id: E.id }).from(E).where(queued)))) return;
+      // The email last: cut before it, the update can be made again.
+      const waiting = and(eq(R.emailId, id), eq(R.status, "queued"));
+      for (const { address, reason } of skipped)
+        await db
+          .update(R)
+          .set({ status: "skipped", reason })
+          .where(and(waiting, eq(R.address, address)));
+      if (status !== "queued") await db.update(R).set({ status }).where(waiting);
+      await db
+        .update(E)
+        // `undefined` leaves a column as it is; the error is always replaced.
+        .set({ status, attempts, provider, providerMessageId, error: error ?? null })
+        .where(queued);
     },
 
     async findIdempotent(key, tenant) {
@@ -401,11 +421,12 @@ export function createStore(db: Any, t: SendkoraTables): Store {
 
     async purge(before) {
       // Deleted by hand, not by ON DELETE CASCADE: SQLite enforces foreign keys only on request.
-      const old = db.select({ id: E.id }).from(E).where(lt(E.createdAt, before));
-      const [{ n }] = await db.select({ n: count() }).from(E).where(lt(E.createdAt, before));
+      const done = and(lt(E.createdAt, before), ne(E.status, "queued"));
+      const old = db.select({ id: E.id }).from(E).where(done);
+      const [{ n }] = await db.select({ n: count() }).from(E).where(done);
       await db.delete(V).where(or(lt(V.occurredAt, before), inArray(V.emailId, old)));
       await db.delete(R).where(inArray(R.emailId, old));
-      await db.delete(E).where(lt(E.createdAt, before));
+      await db.delete(E).where(done);
       return n;
     },
   };

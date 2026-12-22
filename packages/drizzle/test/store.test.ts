@@ -84,3 +84,33 @@ describe("app-wide preferences written twice at once", () => {
     expect(rows.map((each) => each.subscribed)).toEqual([true, true]);
   });
 });
+
+describe("updateQueued cut in the middle", () => {
+  for (const cut of [1, 2])
+    test(`made again after its write ${cut} failed, it leaves nothing queued`, async () => {
+      const ddl = await generateSQLiteMigration(
+        await generateSQLiteDrizzleJson({}),
+        await generateSQLiteDrizzleJson(schema),
+      );
+      const sqlite = new Database(":memory:");
+      for (const statement of ddl) sqlite.run(statement);
+      const db = drizzle(sqlite, { schema });
+      const store = schema.drizzleStore(db);
+      const saved = email({
+        status: "queued",
+        recipients: [{ address: "b@y.io", type: "to", status: "queued" }],
+      });
+      await store.saveEmail(saved);
+      const { update } = db;
+      let writes = 0;
+      db.update = ((table: never) => {
+        if (++writes === cut) throw new Error("connection lost");
+        return update.call(db, table);
+      }) as typeof update;
+      const result = { status: "failed", attempts: 3, error: "down" } as const;
+      await expect(store.updateQueued(saved.id, result)).rejects.toThrow("connection lost");
+      await store.updateQueued(saved.id, result);
+      const read = await store.emails.get(saved.id);
+      expect([read?.status, read?.recipients[0]?.status]).toEqual(["failed", "failed"]);
+    });
+});

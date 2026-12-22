@@ -60,7 +60,7 @@ const conflict = () => Object.assign(new Error("Unique constraint failed"), { co
 
 /**
  * A stand-in for the generated client that understands only the query shapes the adapter
- * uses (equality, null, in, gte/lt, OR, recipients.some, orderBy, take, include) and behaves
+ * uses (equality, null, in, not, gte/lt, OR, recipients.some, orderBy, take, include) and behaves
  * like the database: unique keys raise P2002, `undefined` filters nothing, deleting an email
  * cascades to its recipients and events (onDelete: Cascade in schema.prisma).
  */
@@ -90,6 +90,7 @@ function fakePrisma(): PrismaLike {
       return Object.entries(condition as Row).every(([operator, operand]) => {
         if (operator === "in") return (operand as unknown[]).some((each) => same(value, each));
         if (operator === "gte") return (value as Date) >= (operand as Date);
+        if (operator === "not") return !same(value, operand);
         if (operator === "lt") return (value as Date) < (operand as Date);
         throw new Error(`unknown operator ${operator}`);
       });
@@ -316,3 +317,24 @@ test("a later app-wide choice replaces every duplicate row", async () => {
   const rows = await store.preferences({ addresses: ["b@y.io"], category: "news" });
   expect(rows.map((each) => each.subscribed)).toEqual([true, true]);
 });
+
+for (const cut of ["sendkoraEmail", "sendkoraRecipient"] as const)
+  test(`updateQueued made again after ${cut} failed leaves nothing queued`, async () => {
+    const prisma = fakePrisma();
+    const store = prismaStore(prisma);
+    const saved = email({
+      status: "queued",
+      recipients: [{ address: "b@y.io", type: "to", status: "queued" }],
+    });
+    await store.saveEmail(saved);
+    const { updateMany } = prisma[cut];
+    prisma[cut].updateMany = async () => {
+      prisma[cut].updateMany = updateMany;
+      throw new Error("connection lost");
+    };
+    const result = { status: "failed", attempts: 3, error: "down" } as const;
+    await expect(store.updateQueued(saved.id, result)).rejects.toThrow("connection lost");
+    await store.updateQueued(saved.id, result);
+    const read = await store.emails.get(saved.id);
+    expect([read?.status, read?.recipients[0]?.status]).toEqual(["failed", "failed"]);
+  });

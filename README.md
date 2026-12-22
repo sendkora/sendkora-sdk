@@ -1,8 +1,8 @@
 # Sendkora
 
 Send email from your TypeScript apps through ZeptoMail, Amazon SES, Emailit, Brevo, Mailgun or any
-SMTP server: failover between providers, signed webhooks, a log and stats in your own database,
-React Email, and every email in Mailpit during development.
+SMTP server: failover between providers, a queue that outlives outages, signed webhooks, a log and
+stats in your own database, React Email, and every email in Mailpit during development.
 
 ```ts
 const { data, error } = await mail.send({
@@ -17,7 +17,7 @@ const { data, error } = await mail.send({
 
 | Package                                     | What it does                                                          |
 | ------------------------------------------- | --------------------------------------------------------------------- |
-| [`@sendkora/core`](packages/core)           | Client, providers, failover, webhooks, domains, preferences, modes    |
+| [`@sendkora/core`](packages/core)           | Client, providers, failover, queue, webhooks, domains, preferences    |
 | [`@sendkora/prisma`](packages/prisma)       | The log, events, suppressions and stats in your database, with Prisma |
 | [`@sendkora/drizzle`](packages/drizzle)     | The same, with Drizzle: PostgreSQL, MySQL or SQLite                   |
 | [`@sendkora/templates`](packages/templates) | Five email layouts drawn in your app's colours, fonts and logo        |

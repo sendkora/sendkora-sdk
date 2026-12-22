@@ -1,6 +1,6 @@
 ---
 name: sendkora
-description: Add or replace email sending in a TypeScript server app with Sendkora (@sendkora/* packages), give the app's emails a designed layout in its own colours, or move an app from Resend, Nodemailer or a provider SDK to it. Use when the user asks to send transactional or marketing email, set up ZeptoMail, Amazon SES, Emailit, Brevo, Mailgun or SMTP, add email failover, pick or customise an email template, replace the emails of Better Auth (verification code, magic link, password reset, invitation), handle bounce and complaint webhooks, add an unsubscribe link or notification preferences, see sent emails in Mailpit, or keep an email log and delivery stats.
+description: Add or replace email sending in a TypeScript server app with Sendkora (@sendkora/* packages), give the app's emails a designed layout in its own colours, or move an app from Resend, Nodemailer or a provider SDK to it. Use when the user asks to send transactional or marketing email, set up ZeptoMail, Amazon SES, Emailit, Brevo, Mailgun or SMTP, add email failover, pick or customise an email template, replace the emails of Better Auth (verification code, magic link, password reset, invitation), handle bounce and complaint webhooks, add an unsubscribe link or notification preferences, see sent emails in Mailpit, queue, retry or schedule emails, or keep an email log and delivery stats.
 ---
 
 # Sendkora
@@ -16,7 +16,8 @@ Before writing any code, read the full guide and follow it step by step:
    Compose.
 2. Install `@sendkora/core`, plus `@sendkora/prisma` or `@sendkora/drizzle`, `@sendkora/templates` with `react` and
    `react-email`, `aws4fetch` or `nodemailer` when the app needs them.
-3. Create one client in server code, keys from the environment, routes in order of preference.
+3. Create one client in server code, keys from the environment, routes in order of preference. With
+   a worker, a job queue or scheduled emails, add a `queue` (guide, step 3) and start its worker.
 4. For the ready layouts: `bunx @sendkora/cli templates --json`, then `bunx @sendkora/cli use <id>` with the
    model the owner chose (show them https://sendkora.github.io/sendkora-sdk/ if they have not).
    Check the theme it read from the CSS, add the logo as an https PNG, then
@@ -42,8 +43,8 @@ Before writing any code, read the full guide and follow it step by step:
 ## Moving from Resend
 
 Follow [docs/migration/resend.md](https://github.com/sendkora/sendkora-sdk/blob/main/docs/migration/resend.md):
-the fields are the same, `idempotencyKey` moves into the payload, attachments by URL and
-scheduled sends need app code.
+the fields are the same, `idempotencyKey` moves into the payload, attachments by URL need app code
+and `scheduledAt` needs a `queue`.
 
 ## Never
 

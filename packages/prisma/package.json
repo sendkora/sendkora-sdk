@@ -1,6 +1,6 @@
 {
   "name": "@sendkora/prisma",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Prisma store and schema for Sendkora: the email log, events, suppressions and stats in your own database.",
   "keywords": [
     "email",

@@ -25,8 +25,9 @@ export function memoryStore(): Store {
   let suppressions: Suppression[] = [];
   const choices: Preference[] = [];
 
+  // Reversed first: in the same millisecond, the last saved is the newest.
   const newestFirst = (list: StoredEmail[]) =>
-    list.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    list.reverse().sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 
   function matches(email: StoredEmail, filter: EmailFilter): boolean {
     const address = filter.address?.toLowerCase();
@@ -44,12 +45,34 @@ export function memoryStore(): Store {
 
   return {
     async saveEmail(email) {
+      if (emails.has(email.id)) throw new Error(`Email ${email.id} is already saved.`);
       emails.set(email.id, copy(email));
     },
 
+    async updateQueued(id, { skipped = [], error, ...changes }) {
+      const email = emails.get(id);
+      if (email?.status !== "queued") return;
+      const reasons = new Map(skipped.map((each) => [each.address, each.reason]));
+      const { error: _last, ...rest } = email;
+      emails.set(id, {
+        ...rest,
+        ...changes,
+        ...(error ? { error } : {}),
+        recipients: email.recipients.map((each) => {
+          if (each.status !== "queued") return each;
+          const reason = reasons.get(each.address);
+          return reason
+            ? { ...each, status: "skipped", reason }
+            : { ...each, status: changes.status };
+        }),
+      });
+    },
+
     async findIdempotent(key, tenant) {
-      const found = [...emails.values()].find(
-        (email) => email.idempotencyKey === key && email.tenant === tenant,
+      const [found] = newestFirst(
+        [...emails.values()].filter(
+          (email) => email.idempotencyKey === key && email.tenant === tenant,
+        ),
       );
       return found ? copy(found) : null;
     },
@@ -189,7 +212,7 @@ export function memoryStore(): Store {
     async purge(before) {
       let removed = 0;
       for (const [id, email] of emails)
-        if (email.createdAt < before) {
+        if (email.createdAt < before && email.status !== "queued") {
           emails.delete(id);
           removed++;
         }

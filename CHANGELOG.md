@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.4.0: the queue (2026-12-22)
+
+Every package moves to 0.4.0. No migration: the tables do not change.
+
+**Breaking:**
+
+- A `Store` of your own needs `updateQueued()`, `saveEmail()` must reject an id that exists,
+  `findIdempotent()` must return the latest email of a key, and `purge()` must keep emails still
+  `queued`. `runStoreContract` checks the four.
+- `StoredEmail.status`, `RecipientStatus` and `SendData.status` can be `"queued"` (only with a
+  `queue`), and `error.name` can be `"queue_unavailable"`.
+
+### @sendkora/core
+
+- `createSendkora({ queue })`: `send()` records the email, puts it in the queue and answers
+  `status: "queued"`; `mail.processJob(job)` sends it from a worker. A pass tries the whole route;
+  when every provider is down, new passes come after 1 minute, 5 minutes, 30 minutes and 2 hours.
+- `@sendkora/core/pg-boss`: `pgBossQueue(boss)` keeps the jobs in PostgreSQL (pg-boss 12.42 or later).
+  Any other queue: write `add(job, { id, delaySeconds })`.
+- `send({ scheduledAt })`: a `Date` or ISO 8601 with its time zone; needs a `queue`.
+- Suppressions and preferences are read again when a queued email leaves.
+- With a queue, two calls at the same moment with one `idempotencyKey` send one email.
+- `memoryStore()`: `findIdempotent()` returns the latest email of a key, as the database stores do.
+  It returned the first one: after a failure then a success, a third call sent again.
+
+### @sendkora/prisma and @sendkora/drizzle
+
+- `updateQueued()`; `purge()` keeps queued emails.
+
 ## 0.3.0: preferences and unsubscribe (2026-12-21)
 
 Every package moves to 0.3.0; `@sendkora/react` is new.

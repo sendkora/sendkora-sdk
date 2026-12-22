@@ -1,6 +1,6 @@
 {
   "name": "@sendkora/drizzle",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Drizzle tables and store for Sendkora: the email log, events, suppressions and stats in your own database (PostgreSQL, MySQL, SQLite).",
   "keywords": [
     "email",

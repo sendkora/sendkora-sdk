@@ -1,6 +1,6 @@
 {
   "name": "@sendkora/react",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "A preference center and an unsubscribe page in React for Sendkora: plain forms that work without JavaScript, in English and French, light and dark.",
   "keywords": [
     "email",
