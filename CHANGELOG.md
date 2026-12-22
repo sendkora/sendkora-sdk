@@ -6,8 +6,9 @@ Every package moves to 0.4.0. No migration: the tables do not change.
 
 **Breaking:**
 
-- A `Store` of your own needs `updateQueued()`, `saveEmail()` must reject an id that exists, and
-  `purge()` must keep emails still `queued`. `runStoreContract` checks the three.
+- A `Store` of your own needs `updateQueued()`, `saveEmail()` must reject an id that exists,
+  `findIdempotent()` must return the latest email of a key, and `purge()` must keep emails still
+  `queued`. `runStoreContract` checks the four.
 - `StoredEmail.status`, `RecipientStatus` and `SendData.status` can be `"queued"` (only with a
   `queue`), and `error.name` can be `"queue_unavailable"`.
 

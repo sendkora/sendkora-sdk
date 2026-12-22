@@ -25,8 +25,9 @@ export function memoryStore(): Store {
   let suppressions: Suppression[] = [];
   const choices: Preference[] = [];
 
+  // Reversed first: in the same millisecond, the last saved is the newest.
   const newestFirst = (list: StoredEmail[]) =>
-    list.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    list.reverse().sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 
   function matches(email: StoredEmail, filter: EmailFilter): boolean {
     const address = filter.address?.toLowerCase();

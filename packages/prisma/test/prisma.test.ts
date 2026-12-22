@@ -317,3 +317,24 @@ test("a later app-wide choice replaces every duplicate row", async () => {
   const rows = await store.preferences({ addresses: ["b@y.io"], category: "news" });
   expect(rows.map((each) => each.subscribed)).toEqual([true, true]);
 });
+
+for (const cut of ["sendkoraEmail", "sendkoraRecipient"] as const)
+  test(`updateQueued made again after ${cut} failed leaves nothing queued`, async () => {
+    const prisma = fakePrisma();
+    const store = prismaStore(prisma);
+    const saved = email({
+      status: "queued",
+      recipients: [{ address: "b@y.io", type: "to", status: "queued" }],
+    });
+    await store.saveEmail(saved);
+    const { updateMany } = prisma[cut];
+    prisma[cut].updateMany = async () => {
+      prisma[cut].updateMany = updateMany;
+      throw new Error("connection lost");
+    };
+    const result = { status: "failed", attempts: 3, error: "down" } as const;
+    await expect(store.updateQueued(saved.id, result)).rejects.toThrow("connection lost");
+    await store.updateQueued(saved.id, result);
+    const read = await store.emails.get(saved.id);
+    expect([read?.status, read?.recipients[0]?.status]).toEqual(["failed", "failed"]);
+  });

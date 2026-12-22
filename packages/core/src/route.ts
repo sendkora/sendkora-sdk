@@ -64,7 +64,7 @@ export type Delivery =
       temporary?: boolean;
     };
 
-const sleep = (seconds: number) =>
+export const sleep = (seconds: number) =>
   seconds > 0 ? new Promise((resolve) => setTimeout(resolve, seconds * 1000)) : Promise.resolve();
 
 /** Sends now, with short in-memory retries: `delays` in seconds between tries at one provider. */

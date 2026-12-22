@@ -39,9 +39,10 @@ import `@sendkora/core` from a file that can reach the browser: it throws there 
 - Name the route's providers in order of preference; put SMTP or a second provider last for
   failover.
 - Add a `queue` (core README, "Queue") when the app already has a worker or a job queue, or when
-  losing an email during a provider outage matters. On PostgreSQL use `pgBossQueue(boss)`, and start
-  `queue.work(mail.processJob)` in the worker process: without it nothing is sent. On a platform
-  with no long-running process, plug the platform's queue into `queue.add()` instead.
+  losing an email during a provider outage matters. On PostgreSQL use `pgBossQueue(boss)`, with its
+  own `name` if another app shares the database, and start `queue.work(mail.processJob)` in the
+  worker process: without it nothing is sent. On a platform with no long-running process, plug the
+  platform's queue into `queue.add()` instead.
 - Do not set `mode` in code: `NODE_ENV` decides (production sends, development goes to Mailpit,
   test keeps emails in `mail.outbox`).
 

@@ -29,10 +29,20 @@ export type Queue = {
 /** Seconds before each new pass, when every provider of the route was down. */
 export const PASS_DELAYS = [60, 300, 1800, 7200];
 
-export const toJobMessage = (message: OutboundMessage): SendJob["message"] => ({
-  ...message,
-  attachments: message.attachments.map((file) => ({ ...file, content: toBase64(file.content) })),
-});
+/*
+ * PostgreSQL refuses a null character or half an emoji (a text cut in the middle) in JSON: the
+ * email could never be queued, so they are left out. With the `u` flag, \p{Cs} is only a half.
+ */
+const clean = (_key: string, value: unknown) =>
+  typeof value === "string" ? value.replace(/[\0\p{Cs}]/gu, "") : value;
+
+export const toJobMessage = (message: OutboundMessage): SendJob["message"] => {
+  const attachments = message.attachments.map((file) => ({
+    ...file,
+    content: toBase64(file.content),
+  }));
+  return JSON.parse(JSON.stringify({ ...message, attachments }), clean);
+};
 
 export const fromJobMessage = (message: SendJob["message"]): OutboundMessage => ({
   ...message,

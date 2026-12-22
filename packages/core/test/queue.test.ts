@@ -163,13 +163,40 @@ describe("send with a queue", () => {
     expect(provider.sent).toHaveLength(0);
   });
 
-  test("ignores a job whose email was deleted", async () => {
-    const { provider, mail, jobs } = setup();
-    await mail.send(valid);
-    const other = setup();
-    await other.mail.processJob(jobs[0]?.job as SendJob);
+  test("a job whose email is not in this store goes back to the queue, with a warning", async () => {
+    const { mail, jobs } = setup();
+    const { data } = await mail.send(valid);
+    const other = setup(); // another app on the same queue, or a database copy that is late
+    await expect(other.mail.processJob(jobs[0]?.job as SendJob)).rejects.toThrow(
+      "not in the store",
+    );
     expect(other.provider.sent).toHaveLength(0);
-    expect(provider.sent).toHaveLength(0);
+    expect(other.warnings.join()).toContain(data?.id as string);
+  });
+
+  test("a pass made twice, with another number of tries, still leads to the email", async () => {
+    let first: ProviderError | undefined = refused();
+    let up = false;
+    const a = testProvider({ name: "a", fail: () => (up ? undefined : (first ?? down())) });
+    const b = testProvider({ name: "b", fail: () => (up ? undefined : down()) });
+    const { mail, store, jobs, work } = setup({
+      providers: [a, b],
+      routes: { transactional: { providers: ["a", "b"] } },
+    });
+    const { data } = await mail.send(valid);
+    const again = jobs[0]?.job as SendJob;
+    const { updateQueued } = store;
+    store.updateQueued = async () => {
+      throw new Error("database down");
+    };
+    await expect(work()).rejects.toThrow("database down"); // 3 tries, planned but not recorded
+    store.updateQueued = updateQueued;
+    first = undefined;
+    await mail.processJob(again); // delivered again: 4 tries
+    up = true;
+    while (jobs.length) await work();
+    expect(a.sent.length + b.sent.length).toBe(1);
+    expect((await store.emails.get(data?.id as string))?.status).toBe("sent");
   });
 });
 
@@ -203,6 +230,21 @@ describe("what changed while the email waited", () => {
       ["b@y.io", "sent", undefined],
       ["c@y.io", "skipped", "suppressed"],
     ]);
+  });
+
+  test("someone who unsubscribed is left out even when the category was renamed since", async () => {
+    const { store, mail, jobs, provider } = setup({ preferences });
+    await mail.send({ ...valid, category: "news" });
+    await mail.send({ ...valid, to: "c@y.io", category: "news" });
+    await store.setPreference({ address: "b@y.io", category: "news", subscribed: false });
+    const renamed = setup({
+      store,
+      preferences: { ...preferences, categories: [{ id: "letter", kind: "marketing" }] },
+    });
+    for (const { job } of jobs) await renamed.mail.processJob(job);
+    expect(renamed.provider.sent.map((each) => each.to)).toEqual([["c@y.io"]]);
+    expect(renamed.provider.sent[0]?.headers["List-Unsubscribe"]).toContain("https://app.test");
+    expect(provider.sent).toHaveLength(0);
   });
 
   test("a marketing email keeps its one-click headers", async () => {
@@ -240,6 +282,55 @@ describe("idempotency with a queue", () => {
     expect(first.data?.status).toBe("queued");
     expect(second.data?.id).toBe(first.data?.id as string);
     expect(jobs).toHaveLength(1);
+    expect(await store.emails.list()).toHaveLength(1);
+  });
+
+  /** A queue whose first `add()` fails, after `wait`. */
+  function failsOnce(wait: Promise<unknown> = Promise.resolve()) {
+    const { queue, jobs } = memoryQueue();
+    let calls = 0;
+    const add: Queue["add"] = async (job, options) => {
+      if (calls++) return queue.add(job, options);
+      await wait;
+      throw new Error("ECONNRESET");
+    };
+    return { queue: { add }, jobs };
+  }
+
+  test("two calls at once, the queue refuses one job: the other call queues the email", async () => {
+    const flaky = failsOnce();
+    const { mail, provider, store } = setup({ queue: flaky.queue });
+    const answers = await Promise.all([mail.send(keyed), mail.send(keyed)]);
+    expect(answers.map((each) => each.error?.name ?? each.data?.status).sort()).toEqual([
+      "queue_unavailable",
+      "queued",
+    ]);
+    expect(flaky.jobs).toHaveLength(1);
+    await mail.processJob(flaky.jobs[0]?.job as SendJob);
+    expect(provider.sent).toHaveLength(1);
+    expect((await store.emails.list()).map((each) => each.status)).toEqual(["sent"]);
+  });
+
+  test("a refusal that comes after the other call queued the email does not cancel it", async () => {
+    let refuse = () => {};
+    const flaky = failsOnce(new Promise<void>((resolve) => (refuse = resolve)));
+    const { mail, provider } = setup({ queue: flaky.queue });
+    const slow = mail.send(keyed);
+    while (!(await mail.store?.emails.list())?.length) await Bun.sleep(1);
+    expect((await mail.send(keyed)).data?.status).toBe("queued");
+    refuse();
+    expect((await slow).error?.name).toBe("queue_unavailable");
+    await mail.processJob(flaky.jobs[0]?.job as SendJob);
+    expect(provider.sent).toHaveLength(1);
+  });
+
+  test("called again after the queue refused, the email is queued under the same id", async () => {
+    const flaky = failsOnce();
+    const { mail, store } = setup({ queue: flaky.queue });
+    expect((await mail.send(keyed)).error?.name).toBe("queue_unavailable");
+    const [waiting] = await store.emails.list();
+    expect(waiting?.error).toContain("queue");
+    expect((await mail.send(keyed)).data).toMatchObject({ id: waiting?.id, status: "queued" });
     expect(await store.emails.list()).toHaveLength(1);
   });
 
@@ -297,6 +388,61 @@ describe("when the queue or the store is out of reach", () => {
     expect(data).toBeNull();
     expect(error).toMatchObject({ name: "queue_unavailable", statusCode: 503 });
     expect((await store.failures())[0]?.recipients[0]?.status).toBe("failed");
+  });
+
+  test("the email was saved but the answer got lost: it is queued all the same", async () => {
+    const { mail, store, jobs } = setup();
+    const { saveEmail } = store;
+    store.saveEmail = async (email) => {
+      await saveEmail(email);
+      throw new Error("connection lost");
+    };
+    expect((await mail.send(valid)).data?.status).toBe("queued");
+    expect(jobs).toHaveLength(1);
+  });
+
+  test("the error of the queue never carries the body", async () => {
+    let refuse = true;
+    // What Drizzle throws: the query with its parameters, the driver's error as the cause.
+    const leak = () =>
+      Object.assign(new Error("Failed query: insert… params: Your code is 482913"), {
+        cause: Object.assign(new Error("refused"), { code: "ECONNREFUSED" }),
+      });
+    const { queue, jobs } = memoryQueue();
+    const { mail, store, warnings } = setup(
+      {
+        queue: {
+          add: async (job, options) => {
+            if (refuse) throw leak();
+            return queue.add(job, options);
+          },
+        },
+      },
+      testProvider({ fail: down }),
+    );
+    const text = "Your code is 482913";
+    const { error } = await mail.send({ ...valid, text });
+    expect(error?.message).toContain("ECONNREFUSED");
+    refuse = false;
+    await mail.send({ ...valid, text });
+    refuse = true;
+    const failed = await mail.processJob(jobs[0]?.job as SendJob).catch((each) => each);
+    expect(failed).toBeInstanceOf(Error);
+    const written = [error, await store.emails.list(), warnings, Bun.inspect(failed)];
+    expect(JSON.stringify(written)).not.toContain("482913");
+  });
+
+  test("the store is back a moment after the email left: the result is recorded", async () => {
+    const { mail, store, work, warnings } = setup();
+    const { data } = await mail.send(valid);
+    const { updateQueued } = store;
+    store.updateQueued = async () => {
+      store.updateQueued = updateQueued;
+      throw new Error("connection lost");
+    };
+    await work();
+    expect((await store.emails.get(data?.id as string))?.status).toBe("sent");
+    expect(warnings.join()).not.toContain("could not record");
   });
 
   test("the store is down when the job starts: the queue must deliver it again", async () => {

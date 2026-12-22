@@ -16,7 +16,7 @@ import {
   stableId,
   toJobMessage,
 } from "./queue.ts";
-import { ableRoute, deliver } from "./route.ts";
+import { ableRoute, deliver, sleep } from "./route.ts";
 import type { QueuedUpdate, Store, StoredEmail, StoredRecipient } from "./store.ts";
 import type { EmailKind, OutboundMessage, Provider } from "./types.ts";
 import { bareAddress, redactSecrets } from "./util.ts";
@@ -103,6 +103,16 @@ function resolveMode(option: Mode | undefined): Mode {
 }
 
 const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+/** The driver's code (ECONNREFUSED), when an error has one: safe to show, unlike its message. */
+function codeOf(error: unknown): string {
+  const { code, cause } = (error ?? {}) as { code?: unknown; cause?: { code?: unknown } };
+  const found = String(code ?? cause?.code ?? "");
+  return /^\w{1,40}$/.test(found) ? ` (${found})` : "";
+}
+
+/** Saved but never tried: its job may be missing. Adding it again is safe, its id is the same. */
+const untried = (email: StoredEmail) => email.status === "queued" && email.attempts === 0;
 
 /** Every address of an email with its place, in order. */
 const addressed = (message: OutboundMessage) =>
@@ -245,8 +255,7 @@ export function createSendkora(options: SendkoraOptions) {
 
     const key = input.idempotencyKey;
     const earlier = store && key ? await store.findIdempotent(key, tenant) : null;
-    // Saved but never tried: its job may have been lost if the process stopped before queuing it.
-    const waiting = queue && earlier?.status === "queued" && earlier.attempts === 0;
+    const waiting = queue && earlier !== null && untried(earlier);
     // A failed first try is sent again: that is what a caller retrying with the key wants.
     if (earlier && earlier.status !== "failed" && !waiting) return replay(earlier);
     // Two calls with one key at the same moment get the same id: only one of them is saved.
@@ -257,9 +266,7 @@ export function createSendkora(options: SendkoraOptions) {
 
     const { outbound, skipped } = await screen(message, category);
     if (waiting && earlier) {
-      const refused = outbound.to.length
-        ? await enqueue(outbound, input.category, scheduledAt)
-        : null;
+      const refused = await enqueue(outbound, input.category, scheduledAt);
       return refused ? { data: null, error: refused } : replay(earlier);
     }
 
@@ -305,20 +312,24 @@ export function createSendkora(options: SendkoraOptions) {
         });
       } catch (error) {
         if (outcome.status === "queued") {
-          // The other call with this key saved it first: it queues the email for both.
-          const twin = key ? await store.emails.get(message.id) : null;
-          if (twin && twin.status !== "failed") return replay(twin);
-          throw error;
+          // Saved all the same: by another call with this key, or by this one when only the
+          // answer was lost. Never count on the other call to queue it: its own try may fail.
+          const saved = await store.emails.get(message.id);
+          if (!saved || saved.status === "failed") throw error;
+          if (!untried(saved)) return replay(saved);
         }
         // The email left already: failing the call would make the app send it twice.
-        logger.warn(
-          `Sendkora could not record email ${message.id}: ${redactSecrets(String(error), secrets)}`,
-        );
+        else
+          logger.warn(
+            `Sendkora could not record email ${message.id}: ${redactSecrets(String(error), secrets)}`,
+          );
       }
       if (outcome.status === "queued") {
         const refused = await enqueue(outbound, input.category, scheduledAt);
         if (refused) {
-          await record(message.id, { status: "failed", attempts: 0, error: refused.message });
+          // With a key it stays queued: another call may have added its job, and the next one will.
+          const status = key ? "queued" : "failed";
+          await record(message.id, { status, attempts: 0, error: refused.message });
           return { data: null, error: refused };
         }
       }
@@ -389,7 +400,13 @@ export function createSendkora(options: SendkoraOptions) {
         .filter((each) => each.type === type && !blocked.has(each.address))
         .map((each) => each.value);
     const outbound = { ...message, to: keep("to"), cc: keep("cc"), bcc: keep("bcc") };
-    if (preferences && category && message.kind === "marketing" && outbound.to[0]) {
+    // A category removed while the email waited: the headers made by `send()` stay.
+    if (
+      category &&
+      preferences?.category(category.id) &&
+      message.kind === "marketing" &&
+      outbound.to[0]
+    ) {
       const link = await preferences.url({
         address: bareAddress(outbound.to[0]),
         category: category.id,
@@ -428,6 +445,16 @@ export function createSendkora(options: SendkoraOptions) {
     return { status: "sent", attempts: 0 };
   }
 
+  /** Adds a job. In production its error is rewritten: a driver may quote the job, body included. */
+  async function put(job: SendJob, options: { id: string; delaySeconds: number }): Promise<void> {
+    try {
+      await (queue as Queue).add(job, options);
+    } catch (error) {
+      const why = mode === "development" ? `: ${reasonOf(error)}` : `${codeOf(error)}.`;
+      throw new Error(`The queue did not take this email${why}`);
+    }
+  }
+
   /** Puts the first job of an email in the queue; the error to answer when the queue refuses it. */
   async function enqueue(
     outbound: OutboundMessage,
@@ -436,7 +463,7 @@ export function createSendkora(options: SendkoraOptions) {
   ): Promise<SendError | null> {
     const wait = scheduledAt ? Math.ceil((scheduledAt.getTime() - Date.now()) / 1000) : 0;
     try {
-      await (queue as Queue).add(
+      await put(
         {
           message: toJobMessage(outbound),
           ...(category ? { category } : {}),
@@ -450,20 +477,24 @@ export function createSendkora(options: SendkoraOptions) {
       return {
         name: "queue_unavailable",
         statusCode: 503,
-        message: `The queue did not take this email: ${redactSecrets(reasonOf(error), secrets)}`,
+        message: redactSecrets(reasonOf(error), secrets),
       };
     }
   }
 
   /** Records a result that must not fail the call: the email left, or its error is answered. */
   async function record(id: string, update: QueuedUpdate): Promise<void> {
-    try {
-      await (store as Store).updateQueued(id, update);
-    } catch (error) {
-      logger.warn(
-        `Sendkora could not record email ${id}: ${redactSecrets(reasonOf(error), secrets)}`,
-      );
-    }
+    for (let tries = 0; ; tries++)
+      try {
+        return await (store as Store).updateQueued(id, update);
+      } catch (error) {
+        const delay = delays[tries];
+        if (delay === undefined)
+          return logger.warn(
+            `Sendkora could not record email ${id}: ${redactSecrets(reasonOf(error), secrets)}`,
+          );
+        await sleep(delay);
+      }
   }
 
   /**
@@ -476,14 +507,23 @@ export function createSendkora(options: SendkoraOptions) {
       throw new SendkoraConfigError(
         "`processJob` needs the same `queue` and `store` as the app that sends.",
       );
-    const { id } = job.message;
+    const { id, kind } = job.message;
     const email = await store.emails.get(id);
-    // Sent, failed or deleted since, or a pass that was already made.
-    if (email?.status !== "queued" || email.attempts > job.attempts) return;
+    if (!email) {
+      const problem = `Email ${id} is in the queue but not in the store: do two apps share this queue?`;
+      logger.warn(`Sendkora: ${problem}`);
+      throw new Error(problem);
+    }
+    // Sent or failed since, or a pass that was already made.
+    if (email.status !== "queued" || email.attempts > job.attempts) return;
 
+    const { category } = job;
     const { outbound, skipped } = await screen(
       fromJobMessage(job.message),
-      job.category === undefined ? undefined : preferences?.category(job.category),
+      // Renamed or removed since: who turned it off still does not receive this email.
+      preferences && category !== undefined
+        ? (preferences.category(category) ?? { id: category, kind })
+        : undefined,
     );
     const outcome = await dispatch(outbound);
     const attempts = job.attempts + outcome.attempts;
@@ -491,9 +531,10 @@ export function createSendkora(options: SendkoraOptions) {
     if (delaySeconds !== undefined) {
       const pass = job.pass + 1;
       // Planned first: stopping before the line below repeats a pass, it never loses the email.
-      await queue.add(
+      // `attempts` is in the id: a repeated pass that made more tries needs its own next job.
+      await put(
         { ...job, message: toJobMessage(outbound), pass, attempts },
-        { id: await stableId(id, pass), delaySeconds },
+        { id: await stableId(id, pass, attempts), delaySeconds },
       );
       await store.updateQueued(id, {
         status: "queued",

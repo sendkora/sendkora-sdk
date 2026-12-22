@@ -193,11 +193,7 @@ export function createStore(db: Any, t: SendkoraTables): Store {
       const queued = and(eq(E.id, id), eq(E.status, "queued"));
       // Looked up first: the drivers do not agree on how they count updated rows.
       if (!(await one(db.select({ id: E.id }).from(E).where(queued)))) return;
-      await db
-        .update(E)
-        // `undefined` leaves a column as it is; the error is always replaced.
-        .set({ status, attempts, provider, providerMessageId, error: error ?? null })
-        .where(queued);
+      // The email last: cut before it, the update can be made again.
       const waiting = and(eq(R.emailId, id), eq(R.status, "queued"));
       for (const { address, reason } of skipped)
         await db
@@ -205,6 +201,11 @@ export function createStore(db: Any, t: SendkoraTables): Store {
           .set({ status: "skipped", reason })
           .where(and(waiting, eq(R.address, address)));
       if (status !== "queued") await db.update(R).set({ status }).where(waiting);
+      await db
+        .update(E)
+        // `undefined` leaves a column as it is; the error is always replaced.
+        .set({ status, attempts, provider, providerMessageId, error: error ?? null })
+        .where(queued);
     },
 
     async findIdempotent(key, tenant) {

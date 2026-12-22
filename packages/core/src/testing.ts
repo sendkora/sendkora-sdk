@@ -187,6 +187,21 @@ export function runStoreContract(makeStore: () => Store) {
         "c@y.io": ["skipped", "suppressed"],
       });
 
+      // The last pass leaves one more out: the others receive the email.
+      const last = { ...queued, id: "last-pass" };
+      await store.saveEmail(last);
+      await store.updateQueued(last.id, {
+        status: "sent",
+        attempts: 1,
+        skipped: [{ address: "a@y.io", reason: "preference" }],
+      });
+      const partly = await store.emails.get(last.id);
+      expect(partly?.recipients.find((each) => each.address === "a@y.io")).toMatchObject({
+        status: "skipped",
+        reason: "preference",
+      });
+      expect(partly?.recipients.filter((each) => each.status === "sent")).toHaveLength(2);
+
       await store.updateQueued(queued.id, { status: "failed", attempts: 9, error: "late" });
       expect(await store.emails.get(queued.id)).toMatchObject({ status: "sent", attempts: 4 });
       await store.updateQueued("missing", { status: "failed", attempts: 1 });

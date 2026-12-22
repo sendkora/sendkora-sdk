@@ -75,6 +75,15 @@ describe("pgBossQueue", () => {
     await until(async () => (await rows("happy"))[0]?.state === "completed");
   }, 30_000);
 
+  test("takes text PostgreSQL refuses in JSON: half an emoji, a null character", async () => {
+    const { queue, mail, provider } = setup("text");
+    const { data } = await mail.send({ ...valid, subject: "Hi 👋".slice(0, 4), text: "a\0b 👋" });
+    expect(data?.status).toBe("queued");
+    await queue.work(mail.processJob);
+    await until(() => provider.sent.length === 1);
+    expect(provider.sent[0]).toMatchObject({ subject: "Hi ", text: "ab 👋" });
+  }, 30_000);
+
   test("empties the queue without a pause between two emails", async () => {
     const { queue, mail, provider } = setup("fast", testProvider(), 1);
     for (let i = 0; i < 20; i++) await mail.send(valid);

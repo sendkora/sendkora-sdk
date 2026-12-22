@@ -133,12 +133,9 @@ export function prismaStore(prisma: PrismaLike): Store {
     },
 
     async updateQueued(id, { status, attempts, provider, providerMessageId, error, skipped = [] }) {
-      const { count } = await db.sendkoraEmail.updateMany({
-        where: { id, status: "queued" },
-        // `undefined` leaves a column as it is; the error is always replaced.
-        data: { status, attempts, provider, providerMessageId, error: error ?? null },
-      });
-      if (!count) return;
+      const where = { id, status: "queued" };
+      if (!(await db.sendkoraEmail.findFirst({ where }))) return;
+      // The email last: cut before it, the update can be made again.
       const queued = { emailId: id, status: "queued" };
       for (const { address, reason } of skipped)
         await db.sendkoraRecipient.updateMany({
@@ -147,6 +144,11 @@ export function prismaStore(prisma: PrismaLike): Store {
         });
       if (status !== "queued")
         await db.sendkoraRecipient.updateMany({ where: queued, data: { status } });
+      await db.sendkoraEmail.updateMany({
+        where,
+        // `undefined` leaves a column as it is; the error is always replaced.
+        data: { status, attempts, provider, providerMessageId, error: error ?? null },
+      });
     },
 
     async findIdempotent(key, tenant) {

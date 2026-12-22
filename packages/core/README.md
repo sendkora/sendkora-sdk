@@ -119,7 +119,10 @@ import { createSendkora } from "@sendkora/core";
 import { pgBossQueue } from "@sendkora/core/pg-boss";
 import { PgBoss } from "pg-boss";
 
-export const boss = new PgBoss(process.env.DATABASE_URL!);
+export const boss = new PgBoss({
+  connectionString: process.env.DATABASE_URL!,
+  maintenanceIntervalSeconds: 3600, // deletes the finished jobs every hour, not every day
+});
 boss.on("error", console.error);
 await boss.start(); // creates its tables in the "pgboss" schema
 
@@ -132,38 +135,46 @@ export const mail = createSendkora({ providers, routes, store, queue }); // a st
 import { boss, mail, queue } from "./mail";
 
 await queue.work(mail.processJob);
-process.on("SIGTERM", () => boss.stop()); // finishes the emails being sent
+// Finishes the emails being sent (30 seconds at most), then stops.
+process.on("SIGTERM", () => boss.stop().finally(() => process.exit(0)));
 ```
 
-- **A pass** tries the whole route, with its short retries and its failover. When all that failed
-  is temporary, the next passes come 1 minute, 5 minutes, 30 minutes and 2 hours later. When every
-  provider refuses for good, the email fails at once.
+- **A pass** tries the whole route, with its short retries and its failover. If a provider was only
+  down, the next passes come 1 minute, 5 minutes, 30 minutes and 2 hours later. When every provider
+  refuses for good, the email fails at once.
+- **When the queue is down**, `send()` answers `queue_unavailable`: call it again later. With an
+  `idempotencyKey`, the email stays `queued` in the store, with the error, until that call.
 - **The result** is in the store, not in the answer of `send()`: `store.emails.get(id)`,
   `store.emails.list({ status: "queued" })`, `store.failures()`. An email that failed is also
   logged through `logger`.
 - **Unsubscribes and suppressions** are read again when the email leaves: a person who
   unsubscribed while it waited does not receive it.
 - **`scheduledAt`** holds an email until its date: `send({ ..., scheduledAt: "2027-01-31T09:00:00Z" })`.
-  A past date goes out now. There is no `cancel()` yet.
-- **Twice, rarely:** if a worker is killed between the provider's answer and the store, the email
-  is sent again. Losing it would be worse. The emails a killed worker held go out about 2 minutes
+  A past date goes out now. There is no `cancel()` yet. The log dates an email from the call to
+  `send()`, and `purge()` counts from there.
+- **Twice, rarely:** if a worker is killed, or loses the database for good, between the provider's
+  answer and the store, the email can be sent again. Losing it would be worse. The emails a killed worker held go out about 2 minutes
   later, from another worker or after the restart.
 - **Bodies wait in the queue**, with the codes and links they hold, until the email leaves; pg-boss
-  deletes a job one hour after it ends. The log still never holds a body.
+  deletes a job within about two hours after it ends, with the `maintenanceIntervalSeconds` above
+  (a day without it). The log still never holds a body.
 - Development mode goes through the queue to Mailpit, so the worker must run. Test mode does not
   use the queue: emails are in `mail.outbox` at once, with their `scheduledAt`.
 
 `pgBossQueue(boss, { name, concurrency })` names the pg-boss queue (`sendkora-send`) and sets how
-many emails one worker sends at the same time (5).
+many emails one worker sends at the same time (5). **Two apps on one database need two names:** they
+share the `pgboss` schema, and a worker cannot send the emails of another app.
 
 ### Another queue
 
 Any queue that takes JSON works. `add()` must resolve once the job is safe, ignore an `id` it
 already has, and the queue must give a job to one worker at a time, and again if `processJob()`
-throws. With BullMQ:
+throws. With BullMQ (`bullmq` and `ioredis`):
 
 ```ts
-const jobs = new Queue("email", { connection });
+// Without the offline queue, send() answers at once when Redis is down, instead of waiting for it.
+const jobs = new Queue("email", { connection: { ...connection, enableOfflineQueue: false } });
+await jobs.waitUntilReady();
 const mail = createSendkora({
   providers,
   routes,
@@ -181,7 +192,8 @@ const mail = createSendkora({
     },
   },
 });
-new Worker("email", (job) => mail.processJob(job.data), { connection });
+// By default, BullMQ drops a job whose worker was killed twice.
+new Worker("email", (job) => mail.processJob(job.data), { connection, maxStalledCount: 10 });
 ```
 
 A job carries the attachments: check the size limit of your queue (128 KB on Cloudflare Queues). If
