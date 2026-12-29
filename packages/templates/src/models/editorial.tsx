@@ -6,7 +6,9 @@ import { palette } from "../theme.ts";
 /** editorial: a large title, an accent rule down the side, and a link instead of a button. */
 export function Editorial({ theme, content: ct, locale }: ModelProps): ReactElement {
   const c = palette(theme, "light");
-  const small = { margin: 0, fontSize: 13, lineHeight: "20px" };
+  // Not `margin: 0`: React Email writes each side anyway, the shorthand would only repeat them.
+  const flat = { marginTop: 0, marginBottom: 0 };
+  const small = { ...flat, fontSize: 13, lineHeight: "20px" };
   const body = Boolean(ct.team || ct.steps?.length || ct.code || ct.button || ct.rows?.length);
   return (
     <Shell
@@ -32,7 +34,7 @@ export function Editorial({ theme, content: ct, locale }: ModelProps): ReactElem
           </Row>
           <Hr
             className="sk-line"
-            style={{ margin: "20px 0 0", borderColor: c.line, borderTopWidth: 1 }}
+            style={{ ...flat, marginTop: 20, borderColor: c.line, borderTopWidth: 1 }}
           />
         </Section>
         <Section style={{ paddingTop: 32 }}>
@@ -40,7 +42,7 @@ export function Editorial({ theme, content: ct, locale }: ModelProps): ReactElem
             as="h1"
             className="sk-heading"
             style={{
-              margin: 0,
+              ...flat,
               fontFamily: theme.fontHeading,
               fontSize: 34,
               lineHeight: "40px",
@@ -53,7 +55,7 @@ export function Editorial({ theme, content: ct, locale }: ModelProps): ReactElem
           {ct.intro ? (
             <Text
               className="sk-text"
-              style={{ margin: "12px 0 0", fontSize: 17, lineHeight: "28px", color: c.text }}
+              style={{ ...flat, marginTop: 12, fontSize: 17, lineHeight: "28px", color: c.text }}
             >
               {ct.intro}
             </Text>
@@ -70,7 +72,7 @@ export function Editorial({ theme, content: ct, locale }: ModelProps): ReactElem
                   <Text
                     className="sk-heading"
                     style={{
-                      margin: 0,
+                      ...flat,
                       fontFamily: theme.fontHeading,
                       fontSize: 20,
                       lineHeight: "28px",
@@ -82,7 +84,7 @@ export function Editorial({ theme, content: ct, locale }: ModelProps): ReactElem
                   {ct.team.detail ? (
                     <Text
                       className="sk-muted"
-                      style={{ margin: 0, fontSize: 14, lineHeight: "20px", color: c.muted }}
+                      style={{ ...flat, fontSize: 14, lineHeight: "20px", color: c.muted }}
                     >
                       {ct.team.detail}
                     </Text>
@@ -97,7 +99,7 @@ export function Editorial({ theme, content: ct, locale }: ModelProps): ReactElem
                         <Text
                           className="sk-brand-ink"
                           style={{
-                            margin: 0,
+                            ...flat,
                             fontFamily: theme.fontHeading,
                             fontSize: 28,
                             lineHeight: "32px",
@@ -110,13 +112,13 @@ export function Editorial({ theme, content: ct, locale }: ModelProps): ReactElem
                       <Column style={{ verticalAlign: "top" }}>
                         <Text
                           className="sk-heading"
-                          style={{ margin: 0, fontSize: 15, fontWeight: 600, color: c.heading }}
+                          style={{ ...flat, fontSize: 15, fontWeight: 600, color: c.heading }}
                         >
                           {s.title}
                         </Text>
                         <Text
                           className="sk-muted"
-                          style={{ margin: 0, fontSize: 14, lineHeight: "20px", color: c.muted }}
+                          style={{ ...flat, fontSize: 14, lineHeight: "20px", color: c.muted }}
                         >
                           {s.text}
                         </Text>
@@ -130,7 +132,7 @@ export function Editorial({ theme, content: ct, locale }: ModelProps): ReactElem
                   <Text
                     className="sk-heading"
                     style={{
-                      margin: 0,
+                      ...flat,
                       fontFamily: MONO,
                       fontSize: 30,
                       lineHeight: "38px",
@@ -146,7 +148,8 @@ export function Editorial({ theme, content: ct, locale }: ModelProps): ReactElem
                     <Text
                       className="sk-muted"
                       style={{
-                        margin: "6px 0 0",
+                        ...flat,
+                        marginTop: 6,
                         fontSize: 14,
                         lineHeight: "20px",
                         color: c.muted,
@@ -174,13 +177,14 @@ export function Editorial({ theme, content: ct, locale }: ModelProps): ReactElem
                     {`${ct.button.label} →`}
                   </Link>
                   {ct.fallback ? (
-                    <Text
-                      className="sk-muted"
-                      style={{ ...small, marginTop: 10, color: c.muted, overflowWrap: "anywhere" }}
-                    >
+                    <Text className="sk-muted" style={{ ...small, marginTop: 10, color: c.muted }}>
                       {ct.fallback}
                       <br />
-                      <Link href={ct.button.url} className="sk-muted" style={{ color: c.muted }}>
+                      <Link
+                        href={ct.button.url}
+                        className="sk-muted"
+                        style={{ color: c.muted, wordBreak: "break-all" }}
+                      >
                         {ct.button.url}
                       </Link>
                     </Text>
@@ -211,23 +215,23 @@ export function Editorial({ theme, content: ct, locale }: ModelProps): ReactElem
           <Section style={{ paddingTop: 32 }}>
             <Text
               className="sk-muted"
-              style={{ margin: 0, fontSize: 14, lineHeight: "20px", color: c.muted }}
+              style={{ ...flat, fontSize: 14, lineHeight: "20px", color: c.muted }}
             >
               {ct.note}
             </Text>
           </Section>
         ) : null}
         <Section style={{ paddingTop: 32 }}>
-          <Hr className="sk-line" style={{ margin: 0, borderColor: c.line, borderTopWidth: 1 }} />
+          <Hr className="sk-line" style={{ ...flat, borderColor: c.line, borderTopWidth: 1 }} />
           <Text
             className="sk-muted"
-            style={{ margin: "16px 0 0", fontSize: 12, lineHeight: "18px", color: c.muted }}
+            style={{ ...flat, marginTop: 16, fontSize: 12, lineHeight: "18px", color: c.muted }}
           >
             {footerLine(theme)}
           </Text>
           <Text
             className="sk-muted"
-            style={{ margin: "4px 0 0", fontSize: 12, lineHeight: "18px", color: c.muted }}
+            style={{ ...flat, marginTop: 4, fontSize: 12, lineHeight: "18px", color: c.muted }}
           >
             {ct.reason}
           </Text>

@@ -77,6 +77,13 @@ for (const [name, model] of Object.entries(MODELS)) {
       expect(text).not.toMatch(/^\s*›\s*$/m);
     });
 
+    test("each margin is written once: the shorthand next to the sides costs 5 points", async () => {
+      for (const id of IDS) {
+        const { html } = await renderBoth(model, id, examples.fr[id]);
+        expect(html).not.toMatch(/<(p|h1|hr|img)\b[^>]*[";]margin:/);
+      }
+    });
+
     test("escapes text that looks like HTML", async () => {
       const { html } = await renderBoth(model, "invitation", {
         ...examples.fr.invitation,
@@ -104,6 +111,19 @@ for (const [name, model] of Object.entries(MODELS)) {
     });
   });
 }
+
+describe("a long address in a row", () => {
+  const value = "prenom.nomdefamille@entreprise.example";
+  for (const [name, model] of Object.entries({ card: Card, ticket: Ticket, console: Console }))
+    test(`${name}: wraps instead of widening the page on a phone`, async () => {
+      const { html } = await renderBoth(model, "custom", {
+        title: "Bonjour",
+        rows: [{ label: "Adresse", value }],
+      });
+      expect(html).toMatch(new RegExp(`<td[^>]*word-break:break-word[^>]*><p[^>]*>${value}</p>`));
+      expect(html).not.toMatch(/<td[^>]*word-break[^>]*><p[^>]*>Adresse</);
+    });
+});
 
 describe("console model", () => {
   test("is dark in every client, without pure black or pure white", async () => {

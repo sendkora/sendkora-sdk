@@ -27,7 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     services:
       mailpit:
-        image: axllent/mailpit
+        # Pinned: the scores of html-check.test.ts follow the version's data. Raise both together.
+        image: axllent/mailpit:v1.35.1
         ports:
           - 1025:1025
           - 8025:8025

@@ -18,9 +18,11 @@ const EDGE = "#27272A";
 /** console: dark in every client, monospaced labels, the accent marks the steps. */
 export function Console({ theme, content: ct, locale }: ModelProps): ReactElement {
   const d = palette(theme, "dark");
+  // Not `margin: 0`: React Email writes each side anyway, the shorthand would only repeat them.
+  const flat = { marginTop: 0, marginBottom: 0 };
   const t = STRINGS[locale];
   const r = theme.radius;
-  const mono = { margin: 0, fontFamily: MONO, fontSize: 12, lineHeight: "18px" };
+  const mono = { ...flat, fontFamily: MONO, fontSize: 12, lineHeight: "18px" };
   const rows = ct.rows?.length ? ct.rows : undefined;
   const meta = rows ? [] : (ct.meta ?? []);
   const panel = Boolean(ct.code || ct.team || rows || ct.steps?.length);
@@ -49,7 +51,8 @@ export function Console({ theme, content: ct, locale }: ModelProps): ReactElemen
           <Heading
             as="h1"
             style={{
-              margin: "8px 0 0",
+              ...flat,
+              marginTop: 8,
               fontFamily: theme.fontHeading,
               fontSize: 24,
               lineHeight: "32px",
@@ -60,7 +63,7 @@ export function Console({ theme, content: ct, locale }: ModelProps): ReactElemen
             {ct.title}
           </Heading>
           {ct.intro ? (
-            <Text style={{ margin: "8px 0 0", fontSize: 15, color: d.text }}>{ct.intro}</Text>
+            <Text style={{ ...flat, marginTop: 8, fontSize: 15, color: d.text }}>{ct.intro}</Text>
           ) : null}
         </Section>
         {panel ? (
@@ -76,11 +79,11 @@ export function Console({ theme, content: ct, locale }: ModelProps): ReactElemen
               {ct.team ? (
                 <Section style={{ paddingBottom: 16 }}>
                   <Text style={{ ...mono, color: d.muted }}>{t.teamLabel}</Text>
-                  <Text style={{ margin: 0, fontSize: 15, fontWeight: 600, color: d.heading }}>
+                  <Text style={{ ...flat, fontSize: 15, fontWeight: 600, color: d.heading }}>
                     {ct.team.name}
                   </Text>
                   {ct.team.detail ? (
-                    <Text style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: d.muted }}>
+                    <Text style={{ ...flat, fontSize: 13, lineHeight: "20px", color: d.muted }}>
                       {ct.team.detail}
                     </Text>
                   ) : null}
@@ -98,14 +101,10 @@ export function Console({ theme, content: ct, locale }: ModelProps): ReactElemen
                         </Text>
                       </Column>
                       <Column style={{ verticalAlign: "top" }}>
-                        <Text
-                          style={{ margin: 0, fontSize: 15, fontWeight: 600, color: d.heading }}
-                        >
+                        <Text style={{ ...flat, fontSize: 15, fontWeight: 600, color: d.heading }}>
                           {s.title}
                         </Text>
-                        <Text
-                          style={{ margin: 0, fontSize: 14, lineHeight: "20px", color: d.muted }}
-                        >
+                        <Text style={{ ...flat, fontSize: 14, lineHeight: "20px", color: d.muted }}>
                           {s.text}
                         </Text>
                       </Column>
@@ -118,7 +117,8 @@ export function Console({ theme, content: ct, locale }: ModelProps): ReactElemen
                   <Text style={{ ...mono, color: d.muted }}>{t.codeLabel}</Text>
                   <Text
                     style={{
-                      margin: "4px 0",
+                      marginTop: 4,
+                      marginBottom: 4,
                       fontFamily: MONO,
                       fontSize: 32,
                       lineHeight: "40px",
@@ -143,7 +143,7 @@ export function Console({ theme, content: ct, locale }: ModelProps): ReactElemen
                       <Column style={{ width: 96, verticalAlign: "top" }}>
                         <Text style={{ ...mono, color: d.muted }}>{row.label}</Text>
                       </Column>
-                      <Column style={{ verticalAlign: "top" }}>
+                      <Column style={{ verticalAlign: "top", wordBreak: "break-word" }}>
                         <Text style={{ ...mono, color: d.heading }}>{row.value}</Text>
                       </Column>
                     </Row>
@@ -188,7 +188,7 @@ export function Console({ theme, content: ct, locale }: ModelProps): ReactElemen
                 <Column style={{ width: 112, verticalAlign: "top" }}>
                   <Text style={{ ...mono, color: d.muted }}>{row.label}</Text>
                 </Column>
-                <Column style={{ verticalAlign: "top" }}>
+                <Column style={{ verticalAlign: "top", wordBreak: "break-word" }}>
                   <Text style={{ ...mono, color: d.text }}>{row.value}</Text>
                 </Column>
               </Row>
@@ -197,7 +197,7 @@ export function Console({ theme, content: ct, locale }: ModelProps): ReactElemen
         ) : null}
         {ct.note ? (
           <Section style={gap}>
-            <Text style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: d.muted }}>
+            <Text style={{ ...flat, fontSize: 13, lineHeight: "20px", color: d.muted }}>
               {ct.note}
             </Text>
           </Section>

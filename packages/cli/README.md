@@ -8,6 +8,7 @@ bunx @sendkora/cli templates          # the five layouts (--json for agents)
 bunx @sendkora/cli use card           # writes sendkora.config.ts from your CSS variables
 bunx @sendkora/cli add card           # copies the layout to emails/card.tsx (--force replaces)
 bunx @sendkora/cli preview            # sends every example email to Mailpit (--to <address>)
+                                      # and prints its HTML check score
 bunx @sendkora/cli doctor             # checks the config, the contrast, the logo and Mailpit
 ```
 

@@ -35,6 +35,21 @@ export async function mailpitAnswers(url: string, fetchImpl: typeof fetch): Prom
   }
 }
 
+/** Mailpit's HTML check of the email it just received: its score and what costs the most. */
+async function htmlCheck(fetchImpl: typeof fetch): Promise<string> {
+  try {
+    const answer = await fetchImpl(`${MAILPIT}/api/v1/message/latest/html-check`);
+    const { Total, Warnings } = (await answer.json()) as {
+      Total: { Supported: number };
+      Warnings: { Title: string }[];
+    };
+    const costly = Warnings.slice(0, 3).map((warning) => warning.Title);
+    return `: HTML check ${Total.Supported.toFixed(1)}%, most costly: ${costly.join(", ")}`;
+  } catch {
+    return ""; // Only information: the email is in Mailpit all the same.
+  }
+}
+
 /** Sends the example contents to Mailpit with the app's model and theme. */
 export async function preview(
   id: string | undefined,
@@ -77,7 +92,7 @@ export async function preview(
       io.err(`${content}: ${error.message}`);
       return 1;
     }
-    io.out(`Sent ${content}`);
+    io.out(`Sent ${content}${await htmlCheck(fetchImpl)}`);
   }
   io.out(`Open ${MAILPIT} to see them.`);
   return 0;

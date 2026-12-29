@@ -12,6 +12,9 @@ export interface ModelProps {
 /** A layout: any React component that lays out an EmailContent with a Theme. */
 export type Model = (props: ModelProps) => ReactElement;
 
+// Not `margin: 0`: React Email writes each side anyway, the shorthand would only repeat them.
+const flat = { marginTop: 0, marginBottom: 0 };
+
 export const MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace";
 
 /** "Device : Chrome" in French typography, "Device: Chrome" in English. */
@@ -126,7 +129,12 @@ export function Logo({
         width={width}
         height={height}
         className={className}
-        style={{ display: "block", border: 0, margin: center ? "0 auto" : undefined, ...style }}
+        style={{
+          display: "block",
+          border: 0,
+          ...(center ? { marginLeft: "auto", marginRight: "auto" } : {}),
+          ...style,
+        }}
       />
     );
     if (onDark) return image(logo.srcDark ?? logo.src);
@@ -151,7 +159,7 @@ export function Logo({
         <Text
           className={onDark ? undefined : "sk-brand"}
           style={{
-            margin: 0,
+            ...flat,
             width: height,
             height,
             lineHeight: `${height}px`,
@@ -170,7 +178,7 @@ export function Logo({
         <Text
           className={onDark ? undefined : "sk-heading"}
           style={{
-            margin: 0,
+            ...flat,
             fontFamily: theme.fontHeading,
             fontSize: 15,
             lineHeight: "24px",
@@ -191,23 +199,17 @@ export interface FallbackProps {
   muted: string;
   ink: string;
   dark?: boolean;
+  /** The alignment around it when missing. */
   align?: "left" | "center";
 }
 
 /** The button's link written out, for clients that block buttons or images. */
-export function Fallback({
-  url,
-  label,
-  muted,
-  ink,
-  dark,
-  align = "left",
-}: FallbackProps): ReactElement {
+export function Fallback({ url, label, muted, ink, dark, align }: FallbackProps): ReactElement {
   return (
     <Section style={{ paddingTop: 12, textAlign: align }}>
       <Text
         className={dark ? undefined : "sk-muted"}
-        style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: muted }}
+        style={{ ...flat, fontSize: 13, lineHeight: "20px", color: muted }}
       >
         {label}
       </Text>
@@ -220,7 +222,6 @@ export function Fallback({
           lineHeight: "18px",
           color: ink,
           wordBreak: "break-all",
-          overflowWrap: "anywhere",
         }}
       >
         {url}
@@ -246,7 +247,8 @@ export function Unsubscribe({
     <Text
       className={dark ? undefined : "sk-muted"}
       style={{
-        margin: "4px 0 0",
+        ...flat,
+        marginTop: 4,
         fontSize: 12,
         lineHeight: "18px",
         color,
