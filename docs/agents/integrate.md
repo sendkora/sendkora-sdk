@@ -38,6 +38,8 @@ import `@sendkora/core` from a file that can reach the browser: it throws there 
   and to its startup validation if it has one.
 - Name the route's providers in order of preference; put SMTP or a second provider last for
   failover.
+- An app that sends with Resend today keeps it as its first provider (`@sendkora/core/resend`, the
+  same key and domain): recipients see no change, and a second provider can come behind it later.
 - Add a `queue` (core README, "Queue") when the app already has a worker or a job queue, or when
   losing an email during a provider outage matters. On PostgreSQL use `pgBossQueue(boss)`, with its
   own `name` if another app shares the database, and start `queue.work(mail.processJob)` in the
@@ -72,7 +74,8 @@ bunx @sendkora/cli use card           # writes sendkora.config.ts with the app's
 - To change a model, copy it into the app: `bunx @sendkora/cli add card` writes `emails/card.tsx`; set
   `template` in the config to the component it prints (`CardEmail`).
 - `bunx @sendkora/cli preview` sends every content to Mailpit and prints its HTML check score: keep a
-  copied model close to the scores in the templates README. `bunx @sendkora/cli doctor` checks the
+  copied model close to the scores in the templates README, and look at it at 320 px wide: a code
+  on one line (`codeStyle`), nothing squeezed next to the logo. `bunx @sendkora/cli doctor` checks the
   config, the contrast of the colours, the logo and Mailpit. Run them as
   `bunx --bun @sendkora/cli ...` once the config imports a copied model (Node cannot load `.tsx`),
   and on Node older than 22.18.

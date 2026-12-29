@@ -108,10 +108,13 @@ export function safeEqual(a: string, b: string): boolean {
 const hex = (buffer: ArrayBuffer) =>
   [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 
-export async function hmacBytes(secret: string, body: string): Promise<ArrayBuffer> {
+export async function hmacBytes(
+  secret: string | Uint8Array<ArrayBuffer>,
+  body: string,
+): Promise<ArrayBuffer> {
   const key = await crypto.subtle.importKey(
     "raw",
-    new TextEncoder().encode(secret),
+    typeof secret === "string" ? new TextEncoder().encode(secret) : secret,
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],

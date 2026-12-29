@@ -1,6 +1,6 @@
 ---
 name: sendkora
-description: Add or replace email sending in a TypeScript server app with Sendkora (@sendkora/* packages), give the app's emails a designed layout in its own colours, or move an app from Resend, Nodemailer or a provider SDK to it. Use when the user asks to send transactional or marketing email, set up ZeptoMail, Amazon SES, Emailit, Brevo, Mailgun or SMTP, add email failover, pick or customise an email template, replace the emails of Better Auth (verification code, magic link, password reset, invitation), handle bounce and complaint webhooks, add an unsubscribe link or notification preferences, see sent emails in Mailpit, queue, retry or schedule emails, or keep an email log and delivery stats.
+description: Add or replace email sending in a TypeScript server app with Sendkora (@sendkora/* packages), give the app's emails a designed layout in its own colours, or move an app from Resend, Nodemailer or a provider SDK to it. Use when the user asks to send transactional or marketing email, set up ZeptoMail, Amazon SES, Emailit, Brevo, Mailgun, Resend or SMTP, add email failover, pick or customise an email template, replace the emails of Better Auth (verification code, magic link, password reset, invitation), handle bounce and complaint webhooks, add an unsubscribe link or notification preferences, see sent emails in Mailpit, queue, retry or schedule emails, or keep an email log and delivery stats.
 ---
 
 # Sendkora
@@ -44,8 +44,9 @@ Before writing any code, read the full guide and follow it step by step:
 ## Moving from Resend
 
 Follow [docs/migration/resend.md](https://github.com/sendkora/sendkora-sdk/blob/main/docs/migration/resend.md):
-the fields are the same, `idempotencyKey` moves into the payload, attachments by URL need app code
-and `scheduledAt` needs a `queue`.
+keep Resend as the first provider while the code changes, then add a second one behind it. The fields
+are the same, `idempotencyKey` moves into the payload, attachments by URL need app code and
+`scheduledAt` needs a `queue`.
 
 ## Never
 

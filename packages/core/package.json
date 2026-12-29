@@ -1,7 +1,7 @@
 {
   "name": "@sendkora/core",
   "version": "0.4.2",
-  "description": "Send email from TypeScript servers through ZeptoMail, Amazon SES, Emailit, Brevo, Mailgun or SMTP, with failover, signed webhooks and Mailpit in development.",
+  "description": "Send email from TypeScript servers through ZeptoMail, Amazon SES, Emailit, Brevo, Mailgun, Resend or SMTP, with failover, signed webhooks and Mailpit in development.",
   "keywords": [
     "email",
     "transactional-email",
@@ -11,6 +11,7 @@
     "emailit",
     "brevo",
     "mailgun",
+    "resend",
     "mailpit",
     "react-email",
     "webhooks",
@@ -77,6 +78,11 @@
       "types": "./dist/providers/mailgun.d.ts",
       "import": "./dist/providers/mailgun.js",
       "default": "./dist/providers/mailgun.js"
+    },
+    "./resend": {
+      "types": "./dist/providers/resend.d.ts",
+      "import": "./dist/providers/resend.js",
+      "default": "./dist/providers/resend.js"
     },
     "./smtp": {
       "types": "./dist/providers/smtp.d.ts",

@@ -1,7 +1,7 @@
 # Sendkora
 
-Send email from your TypeScript apps through ZeptoMail, Amazon SES, Emailit, Brevo, Mailgun or any
-SMTP server: failover between providers, a queue that outlives outages, signed webhooks, a log and
+Send email from your TypeScript apps through ZeptoMail, Amazon SES, Emailit, Brevo, Mailgun, Resend or
+any SMTP server: failover between providers, a queue that outlives outages, signed webhooks, a log and
 stats in your own database, React Email, and every email in Mailpit during development.
 
 ```ts
