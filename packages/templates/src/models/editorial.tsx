@@ -1,6 +1,14 @@
 import type { ReactElement } from "react";
-import { Column, Container, Heading, Hr, Link, Row, Section, Text } from "react-email";
-import { footerLine, Logo, MONO, type ModelProps, rowText, Shell, Unsubscribe } from "../shell.tsx";
+import { Column, Container, Heading, Link, Row, Section, Text } from "react-email";
+import {
+  codeStyle,
+  footerLine,
+  Logo,
+  type ModelProps,
+  rowText,
+  Shell,
+  Unsubscribe,
+} from "../shell.tsx";
 import { palette } from "../theme.ts";
 
 /** editorial: a large title, an accent rule down the side, and a link instead of a button. */
@@ -18,24 +26,31 @@ export function Editorial({ theme, content: ct, locale }: ModelProps): ReactElem
       background={c.paper}
       backgroundClass="sk-paper"
     >
-      <Container style={{ maxWidth: 520, padding: "48px 24px 40px" }}>
-        <Section>
+      <Container tdClassName="sk-sheet" style={{ maxWidth: 520, padding: "48px 24px 40px" }}>
+        <Section
+          className="sk-line"
+          style={{ borderBottom: `1px solid ${c.line}`, paddingBottom: 20 }}
+        >
           <Row>
-            <Column style={{ verticalAlign: "middle" }}>
+            <Column className="sk-stack" style={{ float: "left", verticalAlign: "middle" }}>
               <Logo theme={theme} color={c.heading} />
             </Column>
-            <Column style={{ verticalAlign: "middle", textAlign: "right" }}>
-              {ct.label ? (
-                <Text className="sk-muted" style={{ ...small, color: c.muted }}>
+            {ct.label ? (
+              <Column
+                className="sk-stack sk-aside"
+                style={{
+                  float: "right",
+                  paddingLeft: 16,
+                  verticalAlign: "middle",
+                  textAlign: "right",
+                }}
+              >
+                <Text className="sk-muted" style={{ ...small, lineHeight: "24px", color: c.muted }}>
                   {ct.label}
                 </Text>
-              ) : null}
-            </Column>
+              </Column>
+            ) : null}
           </Row>
-          <Hr
-            className="sk-line"
-            style={{ ...flat, marginTop: 20, borderColor: c.line, borderTopWidth: 1 }}
-          />
         </Section>
         <Section style={{ paddingTop: 32 }}>
           <Heading
@@ -94,8 +109,8 @@ export function Editorial({ theme, content: ct, locale }: ModelProps): ReactElem
               {ct.steps?.length ? (
                 <Section style={{ paddingBottom: 4 }}>
                   {ct.steps.map((s) => (
-                    <Row key={s.n} style={{ marginBottom: 20 }}>
-                      <Column style={{ width: 40, verticalAlign: "top" }}>
+                    <Row key={s.n}>
+                      <Column style={{ width: 40, paddingBottom: 20, verticalAlign: "top" }}>
                         <Text
                           className="sk-brand-ink"
                           style={{
@@ -109,7 +124,7 @@ export function Editorial({ theme, content: ct, locale }: ModelProps): ReactElem
                           {s.n}
                         </Text>
                       </Column>
-                      <Column style={{ verticalAlign: "top" }}>
+                      <Column style={{ paddingBottom: 20, verticalAlign: "top" }}>
                         <Text
                           className="sk-heading"
                           style={{ ...flat, fontSize: 15, fontWeight: 600, color: c.heading }}
@@ -133,12 +148,7 @@ export function Editorial({ theme, content: ct, locale }: ModelProps): ReactElem
                     className="sk-heading"
                     style={{
                       ...flat,
-                      fontFamily: MONO,
-                      fontSize: 30,
-                      lineHeight: "38px",
-                      fontWeight: 600,
-                      letterSpacing: 4,
-                      fontVariantNumeric: "tabular-nums",
+                      ...codeStyle(ct.code, { size: 30, spacing: 4, room: 249 }),
                       color: c.heading,
                     }}
                   >
@@ -222,20 +232,21 @@ export function Editorial({ theme, content: ct, locale }: ModelProps): ReactElem
           </Section>
         ) : null}
         <Section style={{ paddingTop: 32 }}>
-          <Hr className="sk-line" style={{ ...flat, borderColor: c.line, borderTopWidth: 1 }} />
-          <Text
-            className="sk-muted"
-            style={{ ...flat, marginTop: 16, fontSize: 12, lineHeight: "18px", color: c.muted }}
-          >
-            {footerLine(theme)}
-          </Text>
-          <Text
-            className="sk-muted"
-            style={{ ...flat, marginTop: 4, fontSize: 12, lineHeight: "18px", color: c.muted }}
-          >
-            {ct.reason}
-          </Text>
-          <Unsubscribe content={ct} color={c.muted} />
+          <Section className="sk-line" style={{ borderTop: `1px solid ${c.line}`, paddingTop: 16 }}>
+            <Text
+              className="sk-muted"
+              style={{ ...flat, fontSize: 12, lineHeight: "18px", color: c.muted }}
+            >
+              {footerLine(theme)}
+            </Text>
+            <Text
+              className="sk-muted"
+              style={{ ...flat, marginTop: 4, fontSize: 12, lineHeight: "18px", color: c.muted }}
+            >
+              {ct.reason}
+            </Text>
+            <Unsubscribe content={ct} color={c.muted} />
+          </Section>
         </Section>
       </Container>
     </Shell>

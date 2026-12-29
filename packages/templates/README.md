@@ -84,16 +84,24 @@ See every model with every content, light and dark, in the
 
 ## Support in mail apps
 
-Mailpit's [HTML check](https://mailpit.axllent.org/docs/usage/html-check/) counts what each mail app
+**Phones.** The CI lays out every email in a browser at 320, 360, 390 and 430 px: a code stays on one
+line, the text beside the logo goes under it, a button takes the whole width. It checks them again
+without the `<style>` block, which the Gmail app drops for an address that is not Google's: they still
+fit, with less room around the text.
+
+**Outlook for Windows** draws with Word: square corners, the next font of your list instead of a web
+font, no phone rules. The rest holds: spacing, alignment, colours, one logo.
+
+**Everywhere.** Mailpit's [HTML check](https://mailpit.axllent.org/docs/usage/html-check/) counts what each mail app
 supports. The CI refuses a model that drops below its lowest score:
 
 | Model       | `verification-code` | `magic-link` | `reset-password` | `invitation` | `welcome` | `custom` |
 | ----------- | ------------------- | ------------ | ---------------- | ------------ | --------- | -------- |
-| `letter`    | 95.5%               | 95.4%        | 95.4%            | 95.9%        | 95.5%     | 95.5%    |
-| `card`      | 95.7%               | 94.9%        | 95.3%            | 95.0%        | 94.0%     | 95.0%    |
-| `ticket`    | 95.9%               | 95.3%        | 95.6%            | 95.6%        | 95.9%     | 95.8%    |
-| `console`   | 96.0%               | 95.3%        | 95.3%            | 95.9%        | 95.8%     | 95.7%    |
-| `editorial` | 96.7%               | 95.8%        | 96.4%            | 96.2%        | 95.8%     | 96.2%    |
+| `letter`    | 96.1%               | 95.5%        | 94.9%            | 95.5%        | 95.6%     | 95.1%    |
+| `card`      | 94.6%               | 94.2%        | 93.8%            | 94.8%        | 94.3%     | 94.7%    |
+| `ticket`    | 96.0%               | 95.4%        | 95.7%            | 96.2%        | 95.9%     | 96.0%    |
+| `console`   | 96.0%               | 95.3%        | 95.4%            | 95.9%        | 95.9%     | 95.7%    |
+| `editorial` | 96.7%               | 96.0%        | 96.5%            | 96.4%        | 96.0%     | 96.3%    |
 
 With Mailpit v1.35.1, a logo in two versions and no web font. `bunx @sendkora/cli preview` prints the
 score of your own emails and what costs the most.
@@ -151,7 +159,14 @@ import { TicketEmail } from "./emails/ticket";
 export default defineConfig({ template: TicketEmail, theme: { name: "Nuvia", brand: "#1D4ED8" } });
 ```
 
-The building blocks the models use (`Shell`, `Logo`, `Fallback`, `palette`) are exported too.
+The building blocks the models use (`Shell`, `Logo`, `Fallback`, `codeStyle`, `palette`) are exported
+too. In a copied model:
+
+- The `sk-…` classes carry the phone and dark-mode rules of `Shell`: keep them on what you move.
+- `codeStyle(code, { size, spacing, room })` styles a code. `room` is the width it has on a 320 px
+  phone: a longer code gets smaller instead of breaking.
+- Outlook for Windows ignores a margin on a `Section` or a `Row`, and a table inside another does not
+  inherit its alignment: use padding, and `align="center"` on a `Column`.
 
 ## Licence
 

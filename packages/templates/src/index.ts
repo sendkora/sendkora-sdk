@@ -37,6 +37,7 @@ export { Editorial } from "./models/editorial.tsx";
 export { Letter } from "./models/letter.tsx";
 export { Ticket } from "./models/ticket.tsx";
 export {
+  codeStyle,
   Fallback,
   type FallbackProps,
   footerLine,

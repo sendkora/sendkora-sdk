@@ -7,7 +7,7 @@ import { Console } from "../src/models/console.tsx";
 import { Editorial } from "../src/models/editorial.tsx";
 import { Letter } from "../src/models/letter.tsx";
 import { Ticket } from "../src/models/ticket.tsx";
-import type { Model } from "../src/shell.tsx";
+import { codeStyle, type Model } from "../src/shell.tsx";
 import { defineTheme, sendkoraTheme, type Theme } from "../src/theme.ts";
 
 const MODELS: Record<string, Model> = {
@@ -56,8 +56,10 @@ for (const [name, model] of Object.entries(MODELS)) {
         expect(html).toContain('lang="fr"');
         expect(text.toLowerCase()).toContain(content.title.toLowerCase());
         if (content.code) {
-          expect(html).toMatch(/482 913|482913/);
-          expect(text).toMatch(/482 913|482913/);
+          // In one piece in both versions: a copied code has no space in it.
+          expect(html.replace(/<[^>]+>/g, "")).toContain(content.code);
+          expect(text).toContain(content.code);
+          expect(html).toMatch(/<p[^>]*white-space:nowrap[^>]*>(<[^>]+>)*48/);
         }
         if (content.button) {
           expect(html).toContain(`>${content.button.url}<`);
@@ -106,11 +108,39 @@ for (const [name, model] of Object.entries(MODELS)) {
       expect(html).toContain("sendkora-logo-ondark.png");
       if (name === "console") return; // always dark: only the dark logo, no media query
       expect(html).toContain("sendkora-logo-color.png");
-      expect(html).toContain("sendkora-logo-ondark.png");
       expect(html).toContain("prefers-color-scheme: dark");
+      // Outlook for Windows shows an image that hides itself: a block around it does it.
+      expect(html).toMatch(/<div class="sk-logo-dark" style="display:none[^"]*mso-hide:all"><img/);
     });
   });
 }
+
+describe("a code in groups", () => {
+  const ticket = async (props: object) =>
+    (await renderBoth(Ticket, "custom", { title: "Bonjour", ...props })).text;
+
+  test("ticket: spaces only show, any other separator is the app's own", async () => {
+    expect(await ticket({ code: "482913" })).toContain("482913");
+    expect(await ticket({ code: "482913", codeGrouped: "48 29 13" })).toContain("482913");
+    expect(await ticket({ code: "482913", codeGrouped: "482-913" })).toContain("482-913");
+  });
+});
+
+describe("the size of a code", () => {
+  const at = (code: string) => codeStyle(code, { size: 36, spacing: 8, room: 222 });
+
+  test("a usual code keeps the size of the design", () => {
+    expect(at("482913")).toMatchObject({ fontSize: 36, letterSpacing: 8, whiteSpace: "nowrap" });
+  });
+
+  test("a longer one gets smaller until it fits a 320 px phone", () => {
+    for (const code of ["48291357", "482913557", "ABCD-EFGH-1234"]) {
+      const { fontSize, letterSpacing } = at(code) as { fontSize: number; letterSpacing: number };
+      expect(code.length * (0.62 * fontSize + letterSpacing)).toBeLessThanOrEqual(222);
+      expect(fontSize).toBeGreaterThanOrEqual(16);
+    }
+  });
+});
 
 describe("a long address in a row", () => {
   const value = "prenom.nomdefamille@entreprise.example";
