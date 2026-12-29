@@ -24,7 +24,7 @@ main.wrap{padding-top:56px;padding-bottom:40px;display:flex;flex-direction:colum
 .intro{max-width:680px;display:flex;flex-direction:column;gap:16px}
 h1{margin:0;font:600 clamp(28px,6vw,39px)/1.13 var(--head);letter-spacing:-0.02em}
 .intro p{margin:0;font-size:16px;line-height:24px;color:var(--muted)}
-.intro .agent{font-size:13px;line-height:20px}.intro .agent code{font-size:12px;color:var(--ink)}
+.intro .agent{font-size:13px;line-height:20px}.intro .agent code{font-size:12px;color:var(--ink);white-space:nowrap}
 form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 32px}
 fieldset{border:0;margin:0;padding:0;min-width:0;display:flex;flex-direction:column;gap:8px}
 legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:500;color:var(--muted)}
@@ -44,14 +44,13 @@ legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:500;color:var(--mu
 h2{margin:0;font:600 20px/28px var(--head)}
 .id{padding:2px 8px;border-radius:6px;background:var(--soft);font-size:12px;line-height:20px;color:var(--muted)}
 .meta p{margin:0;color:var(--muted)}
-.cmdrow{display:flex;flex-wrap:wrap;gap:8px}
-.cmd{flex:1 1 200px;min-width:0;display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:8px;background:var(--soft);font-size:13px;line-height:20px;overflow-wrap:anywhere;user-select:all}
+.cmdrow{display:grid;gap:8px}
+.cmd{min-width:0;display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:8px;background:var(--soft);font-size:12px;line-height:20px;white-space:nowrap;overflow-x:auto;scrollbar-width:none;user-select:all}
 .prompt{color:#71717A;margin-right:8px;user-select:none}
 button{min-width:84px;min-height:40px;padding:0 14px;border:1px solid var(--edge);border-radius:8px;background:#FFFFFF;color:var(--ink);font:500 13px/20px var(--sans);cursor:pointer;transition:background-color 150ms ease-out}
 button:hover{background:var(--soft)}
 .own{display:flex;flex-direction:column;justify-content:flex-end;gap:12px;padding:24px;border:1px dashed #A1A1AA;border-radius:12px;min-height:360px}
 .own p{margin:0;color:var(--muted)}
-.own .cmd{flex:none}
 footer{border-top:1px solid var(--line)}
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;padding-top:20px;padding-bottom:28px;font-size:13px;color:var(--muted)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
