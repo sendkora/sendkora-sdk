@@ -14,9 +14,11 @@ import { palette } from "../theme.ts";
 /** card: a bordered, centred card on the brand's tint. */
 export function Card({ theme, content: ct, locale }: ModelProps): ReactElement {
   const c = palette(theme, "light");
+  // Not `margin: 0`: React Email writes each side anyway, the shorthand would only repeat them.
+  const flat = { marginTop: 0, marginBottom: 0 };
   const r = theme.radius;
   const gap = { paddingTop: 24 };
-  const small = { margin: 0, fontSize: 13, lineHeight: "20px" };
+  const small = { ...flat, fontSize: 13, lineHeight: "20px" };
   return (
     <Shell
       theme={theme}
@@ -44,7 +46,7 @@ export function Card({ theme, content: ct, locale }: ModelProps): ReactElement {
             as="h1"
             className="sk-heading"
             style={{
-              margin: 0,
+              ...flat,
               fontFamily: theme.fontHeading,
               fontSize: 24,
               lineHeight: "32px",
@@ -55,7 +57,10 @@ export function Card({ theme, content: ct, locale }: ModelProps): ReactElement {
             {ct.title}
           </Heading>
           {ct.intro ? (
-            <Text className="sk-text" style={{ margin: "8px 0 0", fontSize: 15, color: c.text }}>
+            <Text
+              className="sk-text"
+              style={{ ...flat, marginTop: 8, fontSize: 15, color: c.text }}
+            >
               {ct.intro}
             </Text>
           ) : null}
@@ -64,7 +69,9 @@ export function Card({ theme, content: ct, locale }: ModelProps): ReactElement {
               <Text
                 className="sk-brand"
                 style={{
-                  margin: "0 auto",
+                  ...flat,
+                  marginLeft: "auto",
+                  marginRight: "auto",
                   width: 48,
                   height: 48,
                   lineHeight: "48px",
@@ -80,7 +87,7 @@ export function Card({ theme, content: ct, locale }: ModelProps): ReactElement {
               </Text>
               <Text
                 className="sk-heading"
-                style={{ margin: "8px 0 0", fontSize: 15, fontWeight: 600, color: c.heading }}
+                style={{ ...flat, marginTop: 8, fontSize: 15, fontWeight: 600, color: c.heading }}
               >
                 {ct.team.name}
               </Text>
@@ -116,13 +123,13 @@ export function Card({ theme, content: ct, locale }: ModelProps): ReactElement {
                   <Column style={{ verticalAlign: "top" }}>
                     <Text
                       className="sk-heading"
-                      style={{ margin: 0, fontSize: 15, fontWeight: 600, color: c.heading }}
+                      style={{ ...flat, fontSize: 15, fontWeight: 600, color: c.heading }}
                     >
                       {s.title}
                     </Text>
                     <Text
                       className="sk-muted"
-                      style={{ margin: 0, fontSize: 14, lineHeight: "20px", color: c.muted }}
+                      style={{ ...flat, fontSize: 14, lineHeight: "20px", color: c.muted }}
                     >
                       {s.text}
                     </Text>
@@ -136,7 +143,7 @@ export function Card({ theme, content: ct, locale }: ModelProps): ReactElement {
               <Text
                 className="sk-heading"
                 style={{
-                  margin: 0,
+                  ...flat,
                   fontFamily: MONO,
                   fontSize: 36,
                   lineHeight: "44px",
@@ -151,7 +158,13 @@ export function Card({ theme, content: ct, locale }: ModelProps): ReactElement {
               {ct.expiry ? (
                 <Text
                   className="sk-muted"
-                  style={{ margin: "6px 0 0", fontSize: 14, lineHeight: "20px", color: c.muted }}
+                  style={{
+                    ...flat,
+                    marginTop: 6,
+                    fontSize: 14,
+                    lineHeight: "20px",
+                    color: c.muted,
+                  }}
                 >
                   {ct.expiry}
                 </Text>
@@ -213,7 +226,7 @@ export function Card({ theme, content: ct, locale }: ModelProps): ReactElement {
                         {row.label}
                       </Text>
                     </Column>
-                    <Column style={{ verticalAlign: "top" }}>
+                    <Column style={{ verticalAlign: "top", wordBreak: "break-word" }}>
                       <Text className="sk-heading" style={{ ...small, color: c.heading }}>
                         {row.value}
                       </Text>
@@ -234,13 +247,13 @@ export function Card({ theme, content: ct, locale }: ModelProps): ReactElement {
         <Section style={{ paddingTop: 24, textAlign: "center" }}>
           <Text
             className="sk-muted"
-            style={{ margin: 0, fontSize: 12, lineHeight: "18px", color: c.muted }}
+            style={{ ...flat, fontSize: 12, lineHeight: "18px", color: c.muted }}
           >
             {footerLine(theme)}
           </Text>
           <Text
             className="sk-muted"
-            style={{ margin: "4px 0 0", fontSize: 12, lineHeight: "18px", color: c.muted }}
+            style={{ ...flat, marginTop: 4, fontSize: 12, lineHeight: "18px", color: c.muted }}
           >
             {ct.reason}
           </Text>

@@ -37,6 +37,11 @@ function mailpit(up = true) {
     if (!up) throw new TypeError("fetch failed");
     const url = String(input);
     if (url.endsWith("/api/v1/send")) sent.push({ url, body: JSON.parse(String(init?.body)) });
+    if (url.endsWith("/api/v1/message/latest/html-check"))
+      return Response.json({
+        Total: { Supported: 94.026 },
+        Warnings: ["text-align", "line-height", "display", "width"].map((Title) => ({ Title })),
+      });
     return Response.json({ ID: "m1", Version: "v1.27" });
   }) as typeof fetch;
   return { sent, fetch: fake };
@@ -113,6 +118,22 @@ describe("sendkora preview", () => {
     expect(box.sent).toHaveLength(5);
     expect(box.sent[0]?.body.To?.[0]?.Email).toBe("me@example.com");
     expect(box.sent[0]?.body.HTML).toContain("Sendkora");
+  });
+
+  test("prints Mailpit's HTML check score and what costs the most", async () => {
+    const box = mailpit();
+    const { out } = await cli(["preview", "welcome"], app(), box.fetch);
+    expect(out).toContain(
+      "Sent welcome: HTML check 94.0%, most costly: text-align, line-height, display\n",
+    );
+    // A Mailpit that cannot answer: the email is sent all the same.
+    const without = (async (input: string | URL | Request, init?: RequestInit) =>
+      String(input).endsWith("/html-check")
+        ? new Response("404 page not found", { status: 404 })
+        : box.fetch(input, init)) as typeof fetch;
+    const old = await cli(["preview", "welcome"], app(), without);
+    expect(old.code).toBe(0);
+    expect(old.out).toContain("Sent welcome\n");
   });
 
   test("says how to start Mailpit when it is down", async () => {

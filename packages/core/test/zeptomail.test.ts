@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
+import { createSendkora } from "../src/client.ts";
+import { memoryStore } from "../src/memory.ts";
 import { zeptomail } from "../src/providers/zeptomail.ts";
 import { message, rejection, replies } from "./helpers.ts";
 
@@ -108,6 +110,29 @@ describe("ZeptoMail", () => {
     expect(await zeptomail({ apiKey: "k" }).verifyWebhook?.(signed(Date.now()), body)).toBe(false);
   });
 
+  test("webhook: the signature as ZeptoMail sends it, URL-encoded", async () => {
+    const zepto = zeptomail({ apiKey: "k", webhookSecret: "signing-key" });
+    const verify = (s: string, body: string) =>
+      zepto.verifyWebhook?.(
+        new Headers({ "producer-signature": `ts=${Date.now()};s=${s};s-algorithm=HmacSHA256` }),
+        body,
+      );
+    // A body whose signature holds "+", "/" and "=", the three characters that get encoded.
+    const body = '{"event_name":["hardbounce"],"n":8}';
+    const hmac = () => createHmac("sha256", "signing-key").update(body);
+    const signature = "SRaLWo+R/iQimmfFbqQf6ZWfo66ocrqsn7qK/iFu40Q=";
+    expect(hmac().digest("base64")).toBe(signature);
+    expect(encodeURIComponent(signature)).toContain("%2BR%2F");
+
+    expect(await verify(encodeURIComponent(signature), body)).toBe(true);
+    expect(await verify(signature.replace("+", "%2b").replace("=", "%3d"), body)).toBe(true);
+    expect(await verify(signature, body)).toBe(true);
+    expect(await verify(hmac().digest("hex"), body)).toBe(true);
+    expect(await verify(encodeURIComponent(signature), `${body} `)).toBe(false);
+    // Not even URL encoding: refused, never thrown.
+    expect(await verify("%E0%A4%A", body)).toBe(false);
+  });
+
   test("webhook: reads bounces and complaints", async () => {
     const events = await zeptomail({ apiKey: "k" }).parseWebhook?.(
       JSON.stringify({
@@ -146,5 +171,86 @@ describe("ZeptoMail", () => {
         dedupeKey: "zeptomail:w1:req-1:bounced:bob@example.com",
       },
     ]);
+  });
+});
+
+describe("ZeptoMail webhooks, from the request to the store", () => {
+  const KEY = "signing-key";
+  const event = (name: string, extra: object = {}) =>
+    JSON.stringify({
+      event_name: [name],
+      webhook_request_id: `w-${name}`,
+      event_message: [
+        {
+          request_id: "req-1",
+          email_info: { to: [{ email_address: { address: "bob@example.com" } }] },
+          event_data: [{ details: [{}] }],
+          ...extra,
+        },
+      ],
+    });
+
+  function setup() {
+    const store = memoryStore();
+    const warnings: string[] = [];
+    const mail = createSendkora({
+      mode: "production",
+      providers: [zeptomail({ apiKey: "k", webhookSecret: KEY })],
+      routes: { transactional: { providers: ["zeptomail"] } },
+      store,
+      logger: { warn: (text) => warnings.push(text) },
+    });
+    const post = (body: string, headers: Record<string, string> = {}) =>
+      mail.webhooks.handle(
+        new Request("https://app.example.com/api/webhooks/zeptomail", {
+          method: "POST",
+          headers,
+          body,
+        }),
+      );
+    const signed = (body: string, key = KEY) => {
+      const s = encodeURIComponent(createHmac("sha256", key).update(body).digest("base64"));
+      return { "producer-signature": `ts=${Date.now()};s=${s};s-algorithm=HmacSHA256` };
+    };
+    return { store, warnings, post, signed };
+  }
+
+  test("a signed bounce or complaint suppresses the address", async () => {
+    // "fbl_complaint" is the only name ZeptoMail's documentation gives for a complaint.
+    for (const name of ["hardbounce", "feedbackloop", "fbl_complaint"]) {
+      const { store, post, signed } = setup();
+      const body = event(name);
+      const response = await post(body, signed(body));
+      expect([name, response.status, await response.json()]).toEqual([name, 200, { received: 1 }]);
+      expect(await store.suppressed(["bob@example.com"])).toEqual(["bob@example.com"]);
+    }
+  });
+
+  test("Verify: an unsigned call gets the 200 it needs, and nothing in it is read", async () => {
+    const { store, warnings, post } = setup();
+    for (const body of ["", "{}", "not json", event("hardbounce")]) {
+      const response = await post(body);
+      expect([body, response.status, await response.json()]).toEqual([body, 200, { received: 0 }]);
+    }
+    expect(await store.suppressed(["bob@example.com"])).toEqual([]);
+    expect(warnings[0]).toContain("unsigned");
+  });
+
+  test("a wrong key or signature is still refused", async () => {
+    const { store, post, signed } = setup();
+    const body = event("hardbounce");
+    expect((await post(body, signed(body, "another-key"))).status).toBe(401);
+    expect((await post(body, { "producer-signature": "" })).status).toBe(401);
+    expect((await post(body, { "x-sendkora-webhook-key": "nope" })).status).toBe(401);
+    expect(await store.suppressed(["bob@example.com"])).toEqual([]);
+  });
+
+  test("a delivery is read under both names it may have, an SMS never", async () => {
+    const parse = async (name: string) =>
+      (await zeptomail({ apiKey: "k" }).parseWebhook?.(event(name)))?.map((each) => each.type);
+    expect(await parse("email_delivered")).toEqual(["delivered"]);
+    expect(await parse("delivered")).toEqual(["delivered"]);
+    expect(await parse("sms_delivered")).toEqual([]);
+    expect(await parse("email_open")).toEqual([]);
   });
 });

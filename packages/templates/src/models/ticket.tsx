@@ -15,9 +15,11 @@ import { palette } from "../theme.ts";
 /** ticket: an accent band, a tinted panel and a monospaced stub under a dashed tear line. */
 export function Ticket({ theme, content: ct, locale }: ModelProps): ReactElement {
   const c = palette(theme, "light");
+  // Not `margin: 0`: React Email writes each side anyway, the shorthand would only repeat them.
+  const flat = { marginTop: 0, marginBottom: 0 };
   const r = theme.radius;
-  const mono = { margin: 0, fontFamily: MONO, fontSize: 12, lineHeight: "18px" };
-  const small = { margin: 0, fontSize: 13, lineHeight: "20px" };
+  const mono = { ...flat, fontFamily: MONO, fontSize: 12, lineHeight: "18px" };
+  const small = { ...flat, fontSize: 13, lineHeight: "20px" };
   const receipt = ct.rows?.length ? ct.rows : (ct.meta ?? []);
   const stub = receipt.length > 0 || Boolean(ct.note);
   return (
@@ -61,7 +63,8 @@ export function Ticket({ theme, content: ct, locale }: ModelProps): ReactElement
               as="h1"
               className="sk-heading"
               style={{
-                margin: "28px 0 0",
+                ...flat,
+                marginTop: 28,
                 fontFamily: theme.fontHeading,
                 fontSize: 22,
                 lineHeight: "30px",
@@ -72,7 +75,10 @@ export function Ticket({ theme, content: ct, locale }: ModelProps): ReactElement
               {ct.title}
             </Heading>
             {ct.intro ? (
-              <Text className="sk-text" style={{ margin: "8px 0 0", fontSize: 15, color: c.text }}>
+              <Text
+                className="sk-text"
+                style={{ ...flat, marginTop: 8, fontSize: 15, color: c.text }}
+              >
                 {ct.intro}
               </Text>
             ) : null}
@@ -93,7 +99,7 @@ export function Ticket({ theme, content: ct, locale }: ModelProps): ReactElement
                       <Text
                         className="sk-brand"
                         style={{
-                          margin: 0,
+                          ...flat,
                           width: 48,
                           height: 48,
                           lineHeight: "48px",
@@ -111,7 +117,7 @@ export function Ticket({ theme, content: ct, locale }: ModelProps): ReactElement
                     <Column style={{ verticalAlign: "middle", textAlign: "left" }}>
                       <Text
                         className="sk-heading"
-                        style={{ margin: 0, fontSize: 15, fontWeight: 600, color: c.heading }}
+                        style={{ ...flat, fontSize: 15, fontWeight: 600, color: c.heading }}
                       >
                         {ct.team.name}
                       </Text>
@@ -138,13 +144,13 @@ export function Ticket({ theme, content: ct, locale }: ModelProps): ReactElement
                         <Column style={{ verticalAlign: "top" }}>
                           <Text
                             className="sk-heading"
-                            style={{ margin: 0, fontSize: 15, fontWeight: 600, color: c.heading }}
+                            style={{ ...flat, fontSize: 15, fontWeight: 600, color: c.heading }}
                           >
                             {s.title}
                           </Text>
                           <Text
                             className="sk-muted"
-                            style={{ margin: 0, fontSize: 14, lineHeight: "20px", color: c.muted }}
+                            style={{ ...flat, fontSize: 14, lineHeight: "20px", color: c.muted }}
                           >
                             {s.text}
                           </Text>
@@ -161,7 +167,8 @@ export function Ticket({ theme, content: ct, locale }: ModelProps): ReactElement
                     <Text
                       className="sk-heading"
                       style={{
-                        margin: "8px 0",
+                        marginTop: 8,
+                        marginBottom: 8,
                         fontFamily: MONO,
                         fontSize: 44,
                         lineHeight: "52px",
@@ -228,7 +235,9 @@ export function Ticket({ theme, content: ct, locale }: ModelProps): ReactElement
                         {row.label}
                       </Text>
                     </Column>
-                    <Column style={{ verticalAlign: "top", textAlign: "right" }}>
+                    <Column
+                      style={{ verticalAlign: "top", textAlign: "right", wordBreak: "break-word" }}
+                    >
                       <Text className="sk-heading" style={{ ...mono, color: c.heading }}>
                         {row.value}
                       </Text>
@@ -250,13 +259,13 @@ export function Ticket({ theme, content: ct, locale }: ModelProps): ReactElement
         <Section style={{ paddingTop: 20, textAlign: "center" }}>
           <Text
             className="sk-muted"
-            style={{ margin: 0, fontSize: 12, lineHeight: "18px", color: c.muted }}
+            style={{ ...flat, fontSize: 12, lineHeight: "18px", color: c.muted }}
           >
             {footerLine(theme)}
           </Text>
           <Text
             className="sk-muted"
-            style={{ margin: "4px 0 0", fontSize: 12, lineHeight: "18px", color: c.muted }}
+            style={{ ...flat, marginTop: 4, fontSize: 12, lineHeight: "18px", color: c.muted }}
           >
             {ct.reason}
           </Text>

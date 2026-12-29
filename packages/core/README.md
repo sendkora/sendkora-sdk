@@ -297,11 +297,14 @@ Then point each provider at `https://your-app.com/api/webhooks/<name>`:
 
 | Provider   | Set up                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| ZeptoMail  | Add the header `x-sendkora-webhook-key: <webhookSecret>`, or use ZeptoMail's signing key as `webhookSecret`                                                                                                        |
+| ZeptoMail  | Press "Verify", then set an Authentication Key on the Agent and use it as `webhookSecret`. Or add the header `x-sendkora-webhook-key: <webhookSecret>` to the webhook                                              |
 | Amazon SES | Configuration set → event destination → SNS topic → HTTPS subscription to the webhook; pass `topicArn`. The subscription is confirmed by Sendkora, and only that topic is accepted. Leave raw message delivery off |
 | Emailit    | Use the webhook's signing secret as `webhookSecret`                                                                                                                                                                |
 | Brevo      | Create the webhook with `auth: { type: "bearer", token: <webhookSecret> }`                                                                                                                                         |
 | Mailgun    | Pass the HTTP webhook signing key as `webhookSigningKey`                                                                                                                                                           |
+
+ZeptoMail's "Verify" button calls the address before any key exists. An unsigned call therefore
+gets a 200 there, and a warning in your logs; nothing in it is recorded.
 
 Event types: `sent`, `delivered`, `delayed`, `soft_bounced`, `bounced`, `complained`, `failed`,
 `opened`, `clicked`, `unsubscribed`. Open and click tracking stays off at ZeptoMail, Emailit and

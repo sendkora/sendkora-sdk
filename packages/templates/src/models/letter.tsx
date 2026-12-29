@@ -15,6 +15,8 @@ import { palette } from "../theme.ts";
 /** letter: a plain left-aligned letter, no card and no background. */
 export function Letter({ theme, content: ct, locale }: ModelProps): ReactElement {
   const c = palette(theme, "light");
+  // Not `margin: 0`: React Email writes each side anyway, the shorthand would only repeat them.
+  const flat = { marginTop: 0, marginBottom: 0 };
   const r = theme.radius;
   const gap = { paddingTop: 32 };
   return (
@@ -34,7 +36,7 @@ export function Letter({ theme, content: ct, locale }: ModelProps): ReactElement
             as="h1"
             className="sk-heading"
             style={{
-              margin: 0,
+              ...flat,
               fontFamily: theme.fontHeading,
               fontSize: 22,
               lineHeight: "30px",
@@ -45,14 +47,17 @@ export function Letter({ theme, content: ct, locale }: ModelProps): ReactElement
             {ct.title}
           </Heading>
           {ct.intro ? (
-            <Text className="sk-text" style={{ margin: "10px 0 0", fontSize: 15, color: c.text }}>
+            <Text
+              className="sk-text"
+              style={{ ...flat, marginTop: 10, fontSize: 15, color: c.text }}
+            >
               {ct.intro}
             </Text>
           ) : null}
         </Section>
         {ct.team ? (
           <Section style={gap}>
-            <Text className="sk-text" style={{ margin: 0, fontSize: 15, color: c.text }}>
+            <Text className="sk-text" style={{ ...flat, fontSize: 15, color: c.text }}>
               <strong className="sk-heading" style={{ fontWeight: 600, color: c.heading }}>
                 {ct.team.name}
               </strong>
@@ -72,7 +77,7 @@ export function Letter({ theme, content: ct, locale }: ModelProps): ReactElement
                 <Column style={{ width: 28, verticalAlign: "top" }}>
                   <Text
                     className="sk-brand-ink"
-                    style={{ margin: 0, fontFamily: MONO, fontSize: 13, color: c.brandInk }}
+                    style={{ ...flat, fontFamily: MONO, fontSize: 13, color: c.brandInk }}
                   >
                     {s.n}.
                   </Text>
@@ -80,13 +85,13 @@ export function Letter({ theme, content: ct, locale }: ModelProps): ReactElement
                 <Column style={{ verticalAlign: "top" }}>
                   <Text
                     className="sk-heading"
-                    style={{ margin: 0, fontSize: 15, fontWeight: 600, color: c.heading }}
+                    style={{ ...flat, fontSize: 15, fontWeight: 600, color: c.heading }}
                   >
                     {s.title}
                   </Text>
                   <Text
                     className="sk-muted"
-                    style={{ margin: 0, fontSize: 14, lineHeight: "20px", color: c.muted }}
+                    style={{ ...flat, fontSize: 14, lineHeight: "20px", color: c.muted }}
                   >
                     {s.text}
                   </Text>
@@ -101,7 +106,7 @@ export function Letter({ theme, content: ct, locale }: ModelProps): ReactElement
               className="sk-surface sk-heading sk-line"
               style={{
                 display: "inline-block",
-                margin: 0,
+                ...flat,
                 padding: "10px 16px",
                 border: `1px solid ${c.line}`,
                 borderRadius: r,
@@ -120,7 +125,7 @@ export function Letter({ theme, content: ct, locale }: ModelProps): ReactElement
             {ct.expiry ? (
               <Text
                 className="sk-muted"
-                style={{ margin: "10px 0 0", fontSize: 14, lineHeight: "20px", color: c.muted }}
+                style={{ ...flat, marginTop: 10, fontSize: 14, lineHeight: "20px", color: c.muted }}
               >
                 {ct.expiry}
               </Text>
@@ -156,7 +161,7 @@ export function Letter({ theme, content: ct, locale }: ModelProps): ReactElement
               <Text
                 className="sk-heading"
                 style={{
-                  margin: 0,
+                  ...flat,
                   fontSize: 13,
                   lineHeight: "20px",
                   fontWeight: 600,
@@ -170,7 +175,7 @@ export function Letter({ theme, content: ct, locale }: ModelProps): ReactElement
               <Text
                 key={row.label}
                 className="sk-muted"
-                style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: c.muted }}
+                style={{ ...flat, fontSize: 13, lineHeight: "20px", color: c.muted }}
               >
                 {rowText(row, locale)}
               </Text>
@@ -181,23 +186,23 @@ export function Letter({ theme, content: ct, locale }: ModelProps): ReactElement
           <Section style={gap}>
             <Text
               className="sk-muted"
-              style={{ margin: 0, fontSize: 14, lineHeight: "20px", color: c.muted }}
+              style={{ ...flat, fontSize: 14, lineHeight: "20px", color: c.muted }}
             >
               {ct.note}
             </Text>
           </Section>
         ) : null}
         <Section style={gap}>
-          <Hr className="sk-line" style={{ margin: 0, borderColor: c.line, borderTopWidth: 1 }} />
+          <Hr className="sk-line" style={{ ...flat, borderColor: c.line, borderTopWidth: 1 }} />
           <Text
             className="sk-muted"
-            style={{ margin: "16px 0 0", fontSize: 12, lineHeight: "18px", color: c.muted }}
+            style={{ ...flat, marginTop: 16, fontSize: 12, lineHeight: "18px", color: c.muted }}
           >
             {footerLine(theme)}
           </Text>
           <Text
             className="sk-muted"
-            style={{ margin: "4px 0 0", fontSize: 12, lineHeight: "18px", color: c.muted }}
+            style={{ ...flat, marginTop: 4, fontSize: 12, lineHeight: "18px", color: c.muted }}
           >
             {ct.reason}
           </Text>

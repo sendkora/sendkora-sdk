@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.4.2: ZeptoMail's webhooks, and a better HTML check score (2026-12-29)
+
+`@sendkora/core`, `@sendkora/templates` and `@sendkora/cli` move to 0.4.2.
+
+### @sendkora/core
+
+- ZeptoMail webhooks signed with the Agent's Authentication Key are accepted
+  ([#7](https://github.com/sendkora/sendkora-sdk/issues/7)). Their signature arrives URL-encoded: every
+  one was refused with a 401, and its bounces and complaints were lost.
+- The webhook can be added in ZeptoMail's console. Its "Verify" button sends an unsigned request that
+  must get a 200, and it got a 401. An unsigned call to ZeptoMail's address now gets a 200 and a
+  warning in your logs; nothing in it is read. A wrong key or signature still gets a 401.
+- ZeptoMail's complaints are also read under the name `fbl_complaint`, and its new "Delivered" event as
+  `delivered`. Zoho documents neither name: look at the first ones in your store.
+- `isWebhookProbe(headers)`, optional, on a provider you write: true for such a check of the address.
+
+### @sendkora/templates
+
+- The example emails score 92.0 to 96.4% in Mailpit's HTML check, instead of 86.5 to 93.9%
+  ([#8](https://github.com/sendkora/sendkora-sdk/issues/8)), and look the same: each paragraph carried
+  its margins twice. The README has the table; the CI refuses a model that drops below its minimum.
+- In `card`, `ticket` and `console`, a long address in a row wraps instead of making the page wider
+  than a phone. In `editorial`, the written-out link wraps in Gmail and Outlook too.
+- `Fallback` without `align` follows the text around it. It was always on the left.
+- A model you copied keeps its own styles: copy it again (`sendkora add <id> --force`), or replace
+  `margin: 0` by `marginTop: 0, marginBottom: 0` on each `Text`.
+
+### @sendkora/cli
+
+- `sendkora preview` prints the HTML check score of each email, and what costs the most.
+
 ## 0.4.1 (2026-12-22)
 
 Only `@sendkora/core` changes.

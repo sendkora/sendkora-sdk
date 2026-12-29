@@ -66,7 +66,8 @@ bunx @sendkora/cli use card           # writes sendkora.config.ts with the app's
   in `node_modules/@sendkora/templates/README.md`.
 - To change a model, copy it into the app: `bunx @sendkora/cli add card` writes `emails/card.tsx`; set
   `template` in the config to the component it prints (`CardEmail`).
-- `bunx @sendkora/cli preview` sends every content to Mailpit; `bunx @sendkora/cli doctor` checks the
+- `bunx @sendkora/cli preview` sends every content to Mailpit and prints its HTML check score: keep a
+  copied model close to the scores in the templates README. `bunx @sendkora/cli doctor` checks the
   config, the contrast of the colours, the logo and Mailpit. Run them as
   `bunx --bun @sendkora/cli ...` once the config imports a copied model (Node cannot load `.tsx`),
   and on Node older than 22.18.

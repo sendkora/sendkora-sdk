@@ -52,7 +52,14 @@ export function createWebhookHandler(
     } catch {
       verified = false;
     }
-    if (!verified) return json(401, { error: "Invalid webhook signature." });
+    if (!verified) {
+      if (!provider.isWebhookProbe?.(request.headers))
+        return json(401, { error: "Invalid webhook signature." });
+      logger.warn(
+        `Sendkora ignored an unsigned ${provider.name} webhook. That is normal when you verify the address in its console; if it goes on, set the key there: its events are not recorded.`,
+      );
+      return json(200, { received: 0 });
+    }
 
     let events: NormalizedEvent[];
     try {

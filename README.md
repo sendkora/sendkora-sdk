@@ -60,7 +60,8 @@ bun run check   # build, lint, types
 bun run test    # build, then every test
 ```
 
-The live tests run when Mailpit is up:
+The live tests run when Mailpit is up (`axllent/mailpit:v1.35.1`, the version of the CI: the HTML check
+scores follow it):
 `SENDKORA_TEST_MAILPIT=http://localhost:8025 SENDKORA_TEST_SMTP=smtp://localhost:1025 bun run test`.
 
 ## License

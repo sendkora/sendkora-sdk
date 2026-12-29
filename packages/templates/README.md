@@ -78,6 +78,28 @@ readable.
 See every model with every content, light and dark, in the
 [gallery](https://sendkora.github.io/sendkora-sdk/). Clicking a model copies its command.
 
+## Support in mail apps
+
+Mailpit's [HTML check](https://mailpit.axllent.org/docs/usage/html-check/) counts what each mail app
+supports. The CI refuses a model that drops below its lowest score:
+
+| Model       | `verification-code` | `magic-link` | `reset-password` | `invitation` | `welcome` | `custom` |
+| ----------- | ------------------- | ------------ | ---------------- | ------------ | --------- | -------- |
+| `letter`    | 95.5%               | 95.4%        | 95.4%            | 95.9%        | 95.5%     | 95.5%    |
+| `card`      | 95.7%               | 94.9%        | 95.3%            | 95.0%        | 94.0%     | 95.0%    |
+| `ticket`    | 95.9%               | 95.3%        | 95.6%            | 95.6%        | 95.9%     | 95.8%    |
+| `console`   | 96.0%               | 95.3%        | 95.3%            | 95.9%        | 95.8%     | 95.7%    |
+| `editorial` | 96.7%               | 95.8%        | 96.4%            | 96.2%        | 95.8%     | 96.2%    |
+
+With Mailpit v1.35.1, a logo in two versions and no web font. `bunx @sendkora/cli preview` prints the
+score of your own emails and what costs the most.
+
+- A web font (`fontUrl`) costs 1 to 4 points: each weight counts, and Gmail and Outlook ignore it. List
+  only the weights your model uses: 400 and 600, plus 500 for the title of `editorial`.
+- 100% is not the goal. Dark mode, for one, needs a media query that some apps ignore.
+- In a model of your own, a property repeated on every paragraph costs the most. Say an inherited one
+  (`color`, `wordBreak`) once, on the element around them.
+
 ## Contents
 
 | Function           | Required                         | Optional                                                |

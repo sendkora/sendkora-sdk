@@ -105,14 +105,18 @@ export function zeptomailPayload(message: OutboundMessage) {
   };
 }
 
-/** `producer-signature: ts=<time>;s=<HMAC-SHA256 of the raw body>` (base64 or hex). */
+/**
+ * `producer-signature: ts=<time>;s=<HMAC-SHA256 of the raw body>;s-algorithm=HmacSHA256`. The
+ * signature arrives in URL-encoded Base64; plain Base64 and hex are accepted too.
+ */
 async function verifySignature(secret: string, header: string, body: string): Promise<boolean> {
   const parts: Record<string, string> = {};
   for (const part of header.split(/[;,]/)) {
     const index = part.indexOf("=");
     if (index > 0) parts[part.slice(0, index).trim().toLowerCase()] = part.slice(index + 1).trim();
   }
-  const signature = parts.s;
+  // Base64 only has these three characters to encode: any other escape is not a signature.
+  const signature = parts.s?.replace(/%(2B|2F|3D)/gi, decodeURIComponent);
   const ts = Number(parts.ts);
   if (!signature || !Number.isFinite(ts)) return false;
   const tsMs = ts > 1e12 ? ts : ts * 1000;
@@ -134,11 +138,16 @@ type ZeptoMessage = {
   request_id?: unknown;
 };
 
-function kindOf(name: unknown): "bounced" | "soft_bounced" | "complained" | undefined {
+function kindOf(
+  name: unknown,
+): "bounced" | "soft_bounced" | "complained" | "delivered" | undefined {
   const normalized = typeof name === "string" ? name.toLowerCase().replace(/[\s_-]+/g, "") : "";
   if (normalized === "hardbounce") return "bounced";
   if (normalized === "softbounce") return "soft_bounced";
-  if (normalized === "feedbackloop") return "complained";
+  // ZeptoMail documents neither name: "fbl_complaint" is what it calls the object of a complaint,
+  // and "email_delivered" follows "email_open" and "sms_delivered".
+  if (normalized === "feedbackloop" || normalized === "fblcomplaint") return "complained";
+  if (normalized === "emaildelivered" || normalized === "delivered") return "delivered";
   return undefined;
 }
 
@@ -148,7 +157,7 @@ function parseTime(value: unknown): Date | undefined {
   return Number.isNaN(time.getTime()) ? undefined : time;
 }
 
-/** ZeptoMail sends bounces and complaints (no delivery event). */
+/** Bounces, complaints and deliveries; opens and clicks are never tracked. */
 export async function parseZeptomailWebhook(body: string): Promise<Event[]> {
   const payload = JSON.parse(body) as {
     event_name?: unknown;
@@ -258,6 +267,10 @@ export function zeptomail(options: ZeptomailOptions): Provider {
       const signature = headers.get(SIGNATURE_HEADER);
       return signature ? verifySignature(secret, signature, body) : false;
     },
+
+    // "Verify", in ZeptoMail's console, posts without key or signature and refuses an address that
+    // does not answer 200: the Authentication Key can only be set once the webhook exists.
+    isWebhookProbe: (headers) => !headers.has(KEY_HEADER) && !headers.has(SIGNATURE_HEADER),
 
     parseWebhook: parseZeptomailWebhook,
   };

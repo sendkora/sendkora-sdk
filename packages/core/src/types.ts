@@ -111,6 +111,11 @@ export type Provider = {
   send(message: OutboundMessage): Promise<SendResult>;
   /** Incoming webhooks: checks the request comes from the provider, then reads its events. */
   verifyWebhook?(headers: Headers, body: string): boolean | Promise<boolean>;
+  /**
+   * True for the call a provider makes, before it can sign, to check that the address answers 200.
+   * It gets its 200; nothing in it is read.
+   */
+  isWebhookProbe?(headers: Headers): boolean;
   /** Events without `provider`: the webhook handler sets it. */
   parseWebhook?(
     body: string,
