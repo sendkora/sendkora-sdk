@@ -27,9 +27,16 @@
 - A model you copied keeps its own styles: copy it again (`sendkora add <id> --force`), or replace
   `margin: 0` by `marginTop: 0, marginBottom: 0` on each `Text`.
 
+- The logo, and any picture every email shares, is a PNG your app serves: attached, even inline, it
+  travels in every email, mail apps list it as a file, and a route skips the providers that cannot
+  send inline images. `defineTheme()` accepts `http://localhost` for `logo.src` and `logo.srcDark`, so
+  the logo shows in Mailpit while developing; everything else still needs https.
+
 ### @sendkora/cli
 
 - `sendkora preview` prints the HTML check score of each email, and what costs the most.
+- `sendkora doctor` opens the logo's address: it warns when it does not answer or is local, and
+  refuses an SVG or a page that is not an image.
 
 ## 0.4.1 (2026-12-22)
 

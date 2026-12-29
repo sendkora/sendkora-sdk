@@ -20,7 +20,8 @@ Before writing any code, read the full guide and follow it step by step:
    a worker, a job queue or scheduled emails, add a `queue` (guide, step 3) and start its worker.
 4. For the ready layouts: `bunx @sendkora/cli templates --json`, then `bunx @sendkora/cli use <id>` with the
    model the owner chose (show them https://sendkora.github.io/sendkora-sdk/ if they have not).
-   Check the theme it read from the CSS, add the logo as an https PNG, then
+   Check the theme it read from the CSS, add the logo as the address of a PNG the app serves
+   (`${APP_URL}/email/logo.png`; `http://localhost` works while developing), then
    `createEmails(config)`. `bunx @sendkora/cli add <id>` copies a model into the app to change it.
 5. Replace each send with `mail.send()`: check `error` instead of catching; keep idempotency keys
    on sends a retry could repeat.
@@ -49,6 +50,8 @@ and `scheduledAt` needs a `queue`.
 ## Never
 
 - Send real email from development or tests.
+- Attach the logo, or any picture every email shares, not even inline (`contentId`): give its
+  address.
 - Log a key or put it in an error.
 - Import `@sendkora/core` from code that reaches the browser.
 - Pick a model for the owner, or ship an app's email with the Sendkora brand.

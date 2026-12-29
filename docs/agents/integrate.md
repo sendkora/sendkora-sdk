@@ -59,8 +59,13 @@ bunx @sendkora/cli use card           # writes sendkora.config.ts with the app's
 - Use the model the owner named. If they named none, show them the gallery
   (https://sendkora.github.io/sendkora-sdk/) and ask; do not pick for them.
 - `use` reads the brand colour, radius and fonts from the app's CSS variables (`--primary`,
-  `--radius`, `--font-sans`, shadcn v3 and v4). Check the theme it wrote: set `name`, and add the
-  logo as an https PNG with its size (`logo: { src, width, height }`); SVG does not show in Gmail.
+  `--radius`, `--font-sans`, shadcn v3 and v4). Check the theme it wrote and set `name`.
+- **The logo is an address, never an attachment.** Put the PNG in the app's public folder and give
+  its full address and size: `logo: { src: `${process.env.APP_URL}/email/logo.png`, width, height }`.
+  `http://localhost` works while developing: Mailpit shows it on this computer. Do not put it in
+  `attachments`, not even inline with a `contentId`: every email would carry it, mail apps list it
+  as a file, and a route skips the providers that cannot send inline images. SVG does not show in
+  Gmail.
 - Build the emails once, next to the client: `const emails = createEmails(config)`, then
   `react: emails.verificationCode({ code })` in `mail.send()`. The contents and their fields are
   in `node_modules/@sendkora/templates/README.md`.
@@ -128,5 +133,6 @@ run the migration.
 ## Rules
 
 - Never send real email from tests or development.
+- Never attach the logo, or any picture every email shares: give its address (step 4).
 - Never log a provider key or put it in an error message.
 - Never call a provider SDK directly next to Sendkora: one path for every email.

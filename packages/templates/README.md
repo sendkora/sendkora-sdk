@@ -57,6 +57,10 @@ await mail.send({
 `bunx @sendkora/cli use card` writes the config for you and reads your brand colour, radius and fonts
 from your CSS variables (`--primary`, `--radius`, `--font-sans`).
 
+**The logo is an address, never an attachment.** Serve the PNG from your app's public folder and give
+its full address: `` src: `${process.env.APP_URL}/email/logo.png` ``. `http://localhost` is accepted
+while you develop, Mailpit shows it on your computer. `sendkora doctor` checks that it answers.
+
 The theme is required: an app's email never carries the Sendkora brand by mistake. Only `name` and
 `brand` are needed; the button text colour, the dark-mode colours and the tint are computed to stay
 readable.

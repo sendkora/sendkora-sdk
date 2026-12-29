@@ -78,6 +78,11 @@ bytes or base64) and `tags` (`{ name, value }`). Sendkora adds:
 | `tenant`         | Your customer, in a multi-tenant app: suppressions and stats per tenant |
 | `scheduledAt`    | A `Date`, or ISO 8601 with its time zone: not before then (2)           |
 
+`contentId` shows an attachment inside the email (`<img src="cid:…">`). Keep it for a picture made for
+that one email, like a ticket's QR code. The logo, and any picture every email shares, goes by its
+address: attached, it travels in every email, mail apps list it as a file, and the providers that
+cannot send inline images are skipped.
+
 (1) Needs a store. A call whose first try failed sends again. Without a [queue](#queue), two
 calls running at the same time with the same key can both send; with one, a single email leaves.
 

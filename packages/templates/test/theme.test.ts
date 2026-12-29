@@ -36,7 +36,26 @@ describe("defineTheme", () => {
         brand: "#1D4ED8",
         logo: { src: "/logo.png", width: 120, height: 24 },
       }),
-    ).toThrow("Theme logo.src must be an absolute https URL: emails cannot load relative paths.");
+    ).toThrow("Theme logo.src must be an absolute https URL");
+  });
+
+  test("a logo is an address: https, or this computer while developing", () => {
+    const logo = (src: string) =>
+      defineTheme({ name: "X", brand: "#1D4ED8", logo: { src, width: 120, height: 24 } }).logo?.src;
+    for (const src of [
+      "https://x.example/logo.png",
+      "http://localhost:3000/email/logo.png",
+      "http://127.0.0.1:3000/logo.png",
+      "http://app.localhost/logo.png",
+    ])
+      expect(logo(src)).toBe(src);
+    for (const src of [
+      "cid:logo",
+      "data:image/png;base64,aGk=",
+      "http://x.example/logo.png",
+      "http://localhost.x.example/logo.png",
+    ])
+      expect(() => logo(src)).toThrow("never attach it");
   });
 
   test("the brand colour on dark backgrounds stays readable", () => {

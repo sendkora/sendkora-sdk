@@ -17,7 +17,8 @@ its `use` command.
 
 `use` reads `--primary`, `--primary-foreground`, `--radius`, `--font-sans` and `--font-heading`
 from `:root`, `.dark` and `@theme` (shadcn v3 and v4, Tailwind 4), in hex, `rgb()`, `hsl()` or
-`oklch()`. Add your logo to the theme by hand: an https PNG with its width and height.
+`oklch()`. Add your logo to the theme by hand: the address of a PNG your app serves, with its
+width and height. Never attach it to the emails.
 
 `preview` and `doctor` load `sendkora.config.ts`, which needs Bun or Node 22.18+. Once the config
 imports a model copied with `add` (a `.tsx` file), or on an older Node, run them with Bun:

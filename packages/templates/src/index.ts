@@ -52,6 +52,7 @@ export {
 } from "./shell.tsx";
 export {
   defineTheme,
+  isLocalUrl,
   type Palette,
   palette,
   SYSTEM_FONTS,
