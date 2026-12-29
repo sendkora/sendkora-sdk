@@ -13,6 +13,7 @@ export default defineConfig({
     "src/providers/ses.ts",
     "src/providers/brevo.ts",
     "src/providers/mailgun.ts",
+    "src/providers/resend.ts",
     "src/providers/smtp.ts",
   ],
 });

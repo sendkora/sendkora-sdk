@@ -15,11 +15,11 @@ const MAILPIT = process.env.SENDKORA_TEST_MAILPIT;
 
 /** The lowest score of each model, with Mailpit v1.35.1. Raise it when the model improves. */
 const MINIMUM: Record<ModelId, number> = {
-  letter: 95.3,
-  card: 94,
-  ticket: 95.2,
+  letter: 94.8,
+  card: 93.7,
+  ticket: 95.3,
   console: 95.2,
-  editorial: 95.8,
+  editorial: 95.9,
 };
 
 /** The warnings that stay, and why. A new one needs its reason here, or another way to do it. */
@@ -49,7 +49,9 @@ const KEPT: Record<string, string> = {
   "css-text-decoration": "a plain underline, or none",
   "css-text-underline-offset": "a lower underline in Apple Mail, the usual one elsewhere",
   "css-word-break": "a long link or address wraps instead of widening the page",
-  "html-hr": "the line above the footer; not tested in some webmails",
+  "css-white-space": "a code stays on one line; where it is missing, its size makes it fit",
+  "css-float":
+    "the text beside the logo goes under it on a narrow screen; Outlook for Windows is never narrow",
 };
 
 // Without its web font, which Mailpit would download: what it costs depends on the app's theme.

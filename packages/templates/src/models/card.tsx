@@ -1,10 +1,10 @@
-import type { ReactElement } from "react";
+import type { CSSProperties, ReactElement } from "react";
 import { Button, Column, Container, Heading, Row, Section, Text } from "react-email";
 import {
+  codeStyle,
   Fallback,
   footerLine,
   Logo,
-  MONO,
   type ModelProps,
   Shell,
   Unsubscribe,
@@ -17,7 +17,6 @@ export function Card({ theme, content: ct, locale }: ModelProps): ReactElement {
   // Not `margin: 0`: React Email writes each side anyway, the shorthand would only repeat them.
   const flat = { marginTop: 0, marginBottom: 0 };
   const r = theme.radius;
-  const gap = { paddingTop: 24 };
   const small = { ...flat, fontSize: 13, lineHeight: "20px" };
   return (
     <Shell
@@ -27,14 +26,16 @@ export function Card({ theme, content: ct, locale }: ModelProps): ReactElement {
       background={c.canvas}
       backgroundClass="sk-canvas"
     >
-      <Container style={{ maxWidth: 520, padding: "40px 16px" }}>
-        <Section style={{ textAlign: "center" }}>
-          <Logo theme={theme} height={28} color={c.heading} center />
-        </Section>
+      <Container tdClassName="sk-page" style={{ maxWidth: 520, padding: "40px 16px" }}>
+        <Row>
+          <Column align="center" style={{ paddingBottom: 24, lineHeight: "28px" }}>
+            <Logo theme={theme} height={28} color={c.heading} center />
+          </Column>
+        </Row>
         <Section
           className="sk-card sk-line"
+          tdClassName="sk-box"
           style={{
-            marginTop: 24,
             padding: "40px 32px 36px",
             border: `1px solid ${c.line}`,
             borderRadius: Math.max(4, Math.round(r * 1.5)),
@@ -65,62 +66,65 @@ export function Card({ theme, content: ct, locale }: ModelProps): ReactElement {
             </Text>
           ) : null}
           {ct.team ? (
-            <Section style={gap}>
-              <Text
-                className="sk-brand"
-                style={{
-                  ...flat,
-                  marginLeft: "auto",
-                  marginRight: "auto",
-                  width: 48,
-                  height: 48,
-                  lineHeight: "48px",
-                  borderRadius: r,
-                  backgroundColor: c.brand,
-                  color: c.brandFg,
-                  fontSize: 16,
-                  fontWeight: 600,
-                  textAlign: "center",
-                }}
-              >
-                {ct.team.initials}
-              </Text>
-              <Text
-                className="sk-heading"
-                style={{ ...flat, marginTop: 8, fontSize: 15, fontWeight: 600, color: c.heading }}
-              >
-                {ct.team.name}
-              </Text>
-              {ct.team.detail ? (
-                <Text className="sk-muted" style={{ ...small, color: c.muted }}>
-                  {ct.team.detail}
+            <Row>
+              <Column align="center" style={{ paddingTop: 24 }}>
+                <Row align="center" width={48}>
+                  <Column
+                    align="center"
+                    className="sk-brand"
+                    style={{
+                      height: 48,
+                      borderRadius: r,
+                      backgroundColor: c.brand,
+                      color: c.brandFg,
+                      fontSize: 16,
+                      fontWeight: 600,
+                    }}
+                  >
+                    {ct.team.initials}
+                  </Column>
+                </Row>
+                <Text
+                  className="sk-heading"
+                  style={{ ...flat, marginTop: 8, fontSize: 15, fontWeight: 600, color: c.heading }}
+                >
+                  {ct.team.name}
                 </Text>
-              ) : null}
-            </Section>
+                {ct.team.detail ? (
+                  <Text className="sk-muted" style={{ ...small, color: c.muted }}>
+                    {ct.team.detail}
+                  </Text>
+                ) : null}
+              </Column>
+            </Row>
           ) : null}
           {ct.steps?.length ? (
-            <Section style={{ ...gap, textAlign: "left" }}>
+            <Section style={{ paddingTop: 24, textAlign: "left" }}>
               {ct.steps.map((s) => (
-                <Row key={s.n} style={{ marginBottom: 14 }}>
-                  <Column style={{ width: 38, verticalAlign: "top" }}>
+                <Row key={s.n}>
+                  <Column style={{ width: 38, paddingBottom: 14, verticalAlign: "top" }}>
                     <Text
                       className="sk-brand-ink sk-line"
-                      style={{
-                        ...small,
-                        width: 24,
-                        height: 24,
-                        lineHeight: "24px",
-                        border: `1px solid ${c.line}`,
-                        borderRadius: 13,
-                        textAlign: "center",
-                        fontWeight: 600,
-                        color: c.brandInk,
-                      }}
+                      style={
+                        {
+                          ...small,
+                          width: 24,
+                          height: 24,
+                          lineHeight: "24px",
+                          border: `1px solid ${c.line}`,
+                          borderRadius: 13,
+                          textAlign: "center",
+                          fontWeight: 600,
+                          color: c.brandInk,
+                          // Outlook for Windows would draw two lines instead of a circle.
+                          msoBorderAlt: "none",
+                        } as CSSProperties
+                      }
                     >
                       {s.n}
                     </Text>
                   </Column>
-                  <Column style={{ verticalAlign: "top" }}>
+                  <Column style={{ paddingBottom: 14, verticalAlign: "top" }}>
                     <Text
                       className="sk-heading"
                       style={{ ...flat, fontSize: 15, fontWeight: 600, color: c.heading }}
@@ -139,45 +143,33 @@ export function Card({ theme, content: ct, locale }: ModelProps): ReactElement {
             </Section>
           ) : null}
           {ct.code ? (
-            <Section style={gap}>
-              <Text
-                className="sk-heading"
-                style={{
-                  ...flat,
-                  fontFamily: MONO,
-                  fontSize: 36,
-                  lineHeight: "44px",
-                  fontWeight: 600,
-                  letterSpacing: 8,
-                  fontVariantNumeric: "tabular-nums",
-                  color: c.heading,
-                }}
-              >
-                {ct.code}
-              </Text>
-              {ct.expiry ? (
-                <Text
-                  className="sk-muted"
-                  style={{
-                    ...flat,
-                    marginTop: 6,
-                    fontSize: 14,
-                    lineHeight: "20px",
-                    color: c.muted,
-                  }}
-                >
-                  {ct.expiry}
-                </Text>
-              ) : null}
-            </Section>
+            <Text
+              className="sk-heading"
+              style={{
+                ...flat,
+                ...codeStyle(ct.code, { size: 36, spacing: 8, room: 222 }),
+                marginTop: 24,
+                color: c.heading,
+              }}
+            >
+              {ct.code}
+            </Text>
+          ) : null}
+          {ct.code && ct.expiry ? (
+            <Text
+              className="sk-muted"
+              style={{ ...flat, marginTop: 6, fontSize: 14, lineHeight: "20px", color: c.muted }}
+            >
+              {ct.expiry}
+            </Text>
           ) : null}
           {ct.button ? (
-            <Section style={gap}>
+            <Text style={{ ...flat, marginTop: 24 }}>
               <Button
                 href={ct.button.url}
-                className="sk-brand"
+                className="sk-brand sk-button"
                 style={{
-                  padding: "12px 28px",
+                  padding: "12px 22px",
                   borderRadius: r,
                   backgroundColor: c.brand,
                   color: c.brandFg,
@@ -189,19 +181,19 @@ export function Card({ theme, content: ct, locale }: ModelProps): ReactElement {
               >
                 {ct.button.label}
               </Button>
-              {ct.fallback ? (
-                <Fallback
-                  url={ct.button.url}
-                  label={ct.fallback}
-                  muted={c.muted}
-                  ink={c.brandInk}
-                  align="center"
-                />
-              ) : null}
-            </Section>
+            </Text>
+          ) : null}
+          {ct.button && ct.fallback ? (
+            <Fallback
+              url={ct.button.url}
+              label={ct.fallback}
+              muted={c.muted}
+              ink={c.brandInk}
+              align="center"
+            />
           ) : null}
           {ct.rows?.length ? (
-            <Section style={gap}>
+            <Section style={{ paddingTop: 24 }}>
               <Section
                 className="sk-panel"
                 style={{
@@ -237,11 +229,9 @@ export function Card({ theme, content: ct, locale }: ModelProps): ReactElement {
             </Section>
           ) : null}
           {ct.note ? (
-            <Section style={gap}>
-              <Text className="sk-muted" style={{ ...small, color: c.muted }}>
-                {ct.note}
-              </Text>
-            </Section>
+            <Text className="sk-muted" style={{ ...small, marginTop: 24, color: c.muted }}>
+              {ct.note}
+            </Text>
           ) : null}
         </Section>
         <Section style={{ paddingTop: 24, textAlign: "center" }}>

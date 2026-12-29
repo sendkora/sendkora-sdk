@@ -38,6 +38,8 @@ import `@sendkora/core` from a file that can reach the browser: it throws there 
   and to its startup validation if it has one.
 - Name the route's providers in order of preference; put SMTP or a second provider last for
   failover.
+- An app that sends with Resend today keeps it as its first provider (`@sendkora/core/resend`, the
+  same key and domain): recipients see no change, and a second provider can come behind it later.
 - Add a `queue` (core README, "Queue") when the app already has a worker or a job queue, or when
   losing an email during a provider outage matters. On PostgreSQL use `pgBossQueue(boss)`, with its
   own `name` if another app shares the database, and start `queue.work(mail.processJob)` in the
@@ -59,15 +61,21 @@ bunx @sendkora/cli use card           # writes sendkora.config.ts with the app's
 - Use the model the owner named. If they named none, show them the gallery
   (https://sendkora.github.io/sendkora-sdk/) and ask; do not pick for them.
 - `use` reads the brand colour, radius and fonts from the app's CSS variables (`--primary`,
-  `--radius`, `--font-sans`, shadcn v3 and v4). Check the theme it wrote: set `name`, and add the
-  logo as an https PNG with its size (`logo: { src, width, height }`); SVG does not show in Gmail.
+  `--radius`, `--font-sans`, shadcn v3 and v4). Check the theme it wrote and set `name`.
+- **The logo is an address, never an attachment.** Put the PNG in the app's public folder and give
+  its full address and size: `logo: { src: `${process.env.APP_URL}/email/logo.png`, width, height }`.
+  `http://localhost` works while developing: Mailpit shows it on this computer. Do not put it in
+  `attachments`, not even inline with a `contentId`: every email would carry it, mail apps list it
+  as a file, and a route skips the providers that cannot send inline images. SVG does not show in
+  Gmail.
 - Build the emails once, next to the client: `const emails = createEmails(config)`, then
   `react: emails.verificationCode({ code })` in `mail.send()`. The contents and their fields are
   in `node_modules/@sendkora/templates/README.md`.
 - To change a model, copy it into the app: `bunx @sendkora/cli add card` writes `emails/card.tsx`; set
   `template` in the config to the component it prints (`CardEmail`).
 - `bunx @sendkora/cli preview` sends every content to Mailpit and prints its HTML check score: keep a
-  copied model close to the scores in the templates README. `bunx @sendkora/cli doctor` checks the
+  copied model close to the scores in the templates README, and look at it at 320 px wide: a code
+  on one line (`codeStyle`), nothing squeezed next to the logo. `bunx @sendkora/cli doctor` checks the
   config, the contrast of the colours, the logo and Mailpit. Run them as
   `bunx --bun @sendkora/cli ...` once the config imports a copied model (Node cannot load `.tsx`),
   and on Node older than 22.18.
@@ -128,5 +136,6 @@ run the migration.
 ## Rules
 
 - Never send real email from tests or development.
+- Never attach the logo, or any picture every email shares: give its address (step 4).
 - Never log a provider key or put it in an error message.
 - Never call a provider SDK directly next to Sendkora: one path for every email.

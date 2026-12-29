@@ -1,7 +1,7 @@
 # @sendkora/core
 
-Send email from TypeScript servers through ZeptoMail, Amazon SES, Emailit, Brevo, Mailgun or any
-SMTP server. Routes try providers in order and fail over when one refuses or goes down. Webhooks
+Send email from TypeScript servers through ZeptoMail, Amazon SES, Emailit, Brevo, Mailgun, Resend or
+any SMTP server. Routes try providers in order and fail over when one refuses or goes down. Webhooks
 are verified and recorded once, and in development every email lands in Mailpit.
 
 - Resend-shaped API: `send()` takes the same fields and returns `{ data, error }`.
@@ -77,6 +77,11 @@ bytes or base64) and `tags` (`{ name, value }`). Sendkora adds:
 | `idempotencyKey` | The same key sends once; a retried call returns the first result (1)    |
 | `tenant`         | Your customer, in a multi-tenant app: suppressions and stats per tenant |
 | `scheduledAt`    | A `Date`, or ISO 8601 with its time zone: not before then (2)           |
+
+`contentId` shows an attachment inside the email (`<img src="cid:…">`). Keep it for a picture made for
+that one email, like a ticket's QR code. The logo, and any picture every email shares, goes by its
+address: attached, it travels in every email, mail apps list it as a file, and the providers that
+cannot send inline images are skipped.
 
 (1) Needs a store. A call whose first try failed sends again. Without a [queue](#queue), two
 calls running at the same time with the same key can both send; with one, a single email leaves.
@@ -223,6 +228,7 @@ back to a real provider. Start it with
 | Emailit    | `@sendkora/core/emailit`   | both          |              | Deliveries, delays, bounces, complaints, failures |
 | Brevo      | `@sendkora/core/brevo`     | both          |              | All                                               |
 | Mailgun    | `@sendkora/core/mailgun`   | both          |              | All                                               |
+| Resend     | `@sendkora/core/resend`    | both          |              | All                                               |
 | SMTP       | `@sendkora/core/smtp`      | both          | `nodemailer` | None                                              |
 | Test       | `@sendkora/core/test`      | both          |              | The ones you post                                 |
 
@@ -232,6 +238,7 @@ ses({ region, accessKeyId, secretAccessKey, sessionToken?, configurationSet?, to
 emailit({ apiKey, webhookSecret? })
 brevo({ apiKey, webhookSecret? })
 mailgun({ apiKey, domain, region?: "us" | "eu", webhookSigningKey? })
+resend({ apiKey, webhookSecret? }) // mail.domains needs a key with full access
 smtp({ url: "smtps://user:pass@smtp.example.com" }, { requireTLS? })
 smtp({ host, port, secure?, auth? })
 ```
@@ -302,13 +309,14 @@ Then point each provider at `https://your-app.com/api/webhooks/<name>`:
 | Emailit    | Use the webhook's signing secret as `webhookSecret`                                                                                                                                                                |
 | Brevo      | Create the webhook with `auth: { type: "bearer", token: <webhookSecret> }`                                                                                                                                         |
 | Mailgun    | Pass the HTTP webhook signing key as `webhookSigningKey`                                                                                                                                                           |
+| Resend     | Use the webhook's signing secret (`whsec_…`) as `webhookSecret`, and select the `email.*` events                                                                                                                   |
 
 ZeptoMail's "Verify" button calls the address before any key exists. An unsigned call therefore
 gets a 200 there, and a warning in your logs; nothing in it is recorded.
 
 Event types: `sent`, `delivered`, `delayed`, `soft_bounced`, `bounced`, `complained`, `failed`,
 `opened`, `clicked`, `unsubscribed`. Open and click tracking stays off at ZeptoMail, Emailit and
-Mailgun.
+Mailgun; at Resend, it is a setting of the domain, off by default.
 
 ## Domains
 
@@ -319,7 +327,7 @@ const verified = await mail.domains.verify(setup); // { ses: true, mailgun: fals
 ```
 
 `add()` declares the domain at every provider of the routes that can do it by API (SES, Emailit,
-Brevo, Mailgun) and reads it back if it exists. ZeptoMail domains are set up in its console.
+Brevo, Mailgun, Resend) and reads it back if it exists. ZeptoMail domains are set up in its console.
 
 ## Store, stats and retention
 

@@ -1,7 +1,8 @@
-import type { ReactElement } from "react";
+import { Fragment, type ReactElement } from "react";
 import { Button, Column, Container, Heading, Row, Section, Text } from "react-email";
 import { STRINGS } from "../content.ts";
 import {
+  codeStyle,
   Fallback,
   footerLine,
   Logo,
@@ -22,6 +23,10 @@ export function Ticket({ theme, content: ct, locale }: ModelProps): ReactElement
   const small = { ...flat, fontSize: 13, lineHeight: "20px" };
   const receipt = ct.rows?.length ? ct.rows : (ct.meta ?? []);
   const stub = receipt.length > 0 || Boolean(ct.note);
+  // "482 913" to the eye, "482913" once copied: the groups are set apart without a space.
+  const code = ct.codeGrouped ?? ct.code ?? "";
+  const groups = code.replaceAll(" ", "") === ct.code ? code.split(" ") : [code];
+  const above = Boolean(ct.team || ct.steps?.length);
   return (
     <Shell
       theme={theme}
@@ -30,7 +35,7 @@ export function Ticket({ theme, content: ct, locale }: ModelProps): ReactElement
       background={c.surface}
       backgroundClass="sk-canvas"
     >
-      <Container style={{ maxWidth: 520, padding: "40px 16px" }}>
+      <Container tdClassName="sk-page" style={{ maxWidth: 520, padding: "40px 16px" }}>
         <Section
           className="sk-card sk-line"
           style={{
@@ -46,18 +51,29 @@ export function Ticket({ theme, content: ct, locale }: ModelProps): ReactElement
           >
             &nbsp;
           </Section>
-          <Section style={{ padding: "32px 36px 28px" }}>
+          <Section tdClassName="sk-box" style={{ padding: "32px 28px 28px" }}>
             <Row>
-              <Column style={{ verticalAlign: "middle" }}>
+              <Column className="sk-stack" style={{ float: "left", verticalAlign: "middle" }}>
                 <Logo theme={theme} color={c.heading} />
               </Column>
-              <Column style={{ verticalAlign: "middle", textAlign: "right" }}>
-                {ct.label ? (
-                  <Text className="sk-muted" style={{ ...mono, color: c.muted }}>
+              {ct.label ? (
+                <Column
+                  className="sk-stack sk-aside"
+                  style={{
+                    float: "right",
+                    paddingLeft: 16,
+                    verticalAlign: "middle",
+                    textAlign: "right",
+                  }}
+                >
+                  <Text
+                    className="sk-muted"
+                    style={{ ...mono, lineHeight: "24px", color: c.muted }}
+                  >
                     {ct.label}
                   </Text>
-                ) : null}
-              </Column>
+                </Column>
+              ) : null}
             </Row>
             <Heading
               as="h1"
@@ -82,129 +98,150 @@ export function Ticket({ theme, content: ct, locale }: ModelProps): ReactElement
                 {ct.intro}
               </Text>
             ) : null}
-            {ct.team || ct.steps?.length || ct.code || ct.button ? (
-              <Section
-                className="sk-panel"
-                style={{
-                  marginTop: 28,
-                  padding: "28px 24px",
-                  borderRadius: r,
-                  backgroundColor: c.panel,
-                  textAlign: "center",
-                }}
-              >
-                {ct.team ? (
-                  <Row align="center" style={{ width: "auto", marginBottom: 16 }}>
-                    <Column style={{ width: 62, verticalAlign: "middle" }}>
+            {above || ct.code || ct.button ? (
+              <Section style={{ paddingTop: 28 }}>
+                <Section
+                  className="sk-panel"
+                  style={{
+                    padding: "28px 12px",
+                    borderRadius: r,
+                    backgroundColor: c.panel,
+                    textAlign: "center",
+                  }}
+                >
+                  {ct.team ? (
+                    <Row align="center" width={undefined}>
+                      <Column style={{ width: 48 }}>
+                        <Row width={48}>
+                          <Column
+                            align="center"
+                            className="sk-brand"
+                            style={{
+                              height: 48,
+                              borderRadius: r,
+                              backgroundColor: c.brand,
+                              color: c.brandFg,
+                              fontSize: 16,
+                              fontWeight: 600,
+                            }}
+                          >
+                            {ct.team.initials}
+                          </Column>
+                        </Row>
+                      </Column>
+                      <Column
+                        style={{ paddingLeft: 14, verticalAlign: "middle", textAlign: "left" }}
+                      >
+                        <Text
+                          className="sk-heading"
+                          style={{ ...flat, fontSize: 15, fontWeight: 600, color: c.heading }}
+                        >
+                          {ct.team.name}
+                        </Text>
+                        {ct.team.detail ? (
+                          <Text className="sk-muted" style={{ ...small, color: c.muted }}>
+                            {ct.team.detail}
+                          </Text>
+                        ) : null}
+                      </Column>
+                    </Row>
+                  ) : null}
+                  {ct.steps?.length ? (
+                    <Section
+                      tdClassName="sk-steps"
+                      style={{ padding: "0 12px", textAlign: "left" }}
+                    >
+                      {ct.steps.map((s) => (
+                        <Row key={s.n}>
+                          <Column style={{ width: 40, paddingBottom: 12, verticalAlign: "top" }}>
+                            <Text
+                              className="sk-brand-ink"
+                              style={{
+                                ...mono,
+                                fontSize: 13,
+                                lineHeight: "24px",
+                                color: c.brandInk,
+                              }}
+                            >
+                              {s.n.padStart(2, "0")}
+                            </Text>
+                          </Column>
+                          <Column style={{ paddingBottom: 12, verticalAlign: "top" }}>
+                            <Text
+                              className="sk-heading"
+                              style={{ ...flat, fontSize: 15, fontWeight: 600, color: c.heading }}
+                            >
+                              {s.title}
+                            </Text>
+                            <Text
+                              className="sk-muted"
+                              style={{ ...flat, fontSize: 14, lineHeight: "20px", color: c.muted }}
+                            >
+                              {s.text}
+                            </Text>
+                          </Column>
+                        </Row>
+                      ))}
+                    </Section>
+                  ) : null}
+                  {ct.code ? (
+                    <>
                       <Text
-                        className="sk-brand"
+                        className="sk-muted"
+                        style={{ ...mono, marginTop: above ? 16 : 0, color: c.muted }}
+                      >
+                        {STRINGS[locale].yourCode}
+                      </Text>
+                      <Text
+                        className="sk-heading"
                         style={{
-                          ...flat,
-                          width: 48,
-                          height: 48,
-                          lineHeight: "48px",
+                          ...codeStyle(groups.join(""), {
+                            size: 44,
+                            spacing: 2,
+                            room: 206 - 16 * (groups.length - 1),
+                          }),
+                          marginTop: 8,
+                          marginBottom: 8,
+                          color: c.heading,
+                        }}
+                      >
+                        {groups.map((group, i) => (
+                          <Fragment key={groups.slice(0, i + 1).join("")}>
+                            {group.slice(0, -1)}
+                            <span style={i < groups.length - 1 ? { letterSpacing: 18 } : undefined}>
+                              {group.slice(-1)}
+                            </span>
+                          </Fragment>
+                        ))}
+                      </Text>
+                      {ct.expiry ? (
+                        <Text className="sk-muted" style={{ ...small, color: c.muted }}>
+                          {ct.expiry}
+                        </Text>
+                      ) : null}
+                    </>
+                  ) : null}
+                  {ct.button ? (
+                    <Text style={{ ...flat, marginTop: above || ct.code ? 16 : 0 }}>
+                      <Button
+                        href={ct.button.url}
+                        className="sk-brand sk-button"
+                        style={{
+                          padding: "12px 20px",
                           borderRadius: r,
                           backgroundColor: c.brand,
                           color: c.brandFg,
-                          fontSize: 16,
+                          fontSize: 15,
+                          lineHeight: "24px",
                           fontWeight: 600,
-                          textAlign: "center",
+                          textDecoration: "none",
                         }}
                       >
-                        {ct.team.initials}
-                      </Text>
-                    </Column>
-                    <Column style={{ verticalAlign: "middle", textAlign: "left" }}>
-                      <Text
-                        className="sk-heading"
-                        style={{ ...flat, fontSize: 15, fontWeight: 600, color: c.heading }}
-                      >
-                        {ct.team.name}
-                      </Text>
-                      {ct.team.detail ? (
-                        <Text className="sk-muted" style={{ ...small, color: c.muted }}>
-                          {ct.team.detail}
-                        </Text>
-                      ) : null}
-                    </Column>
-                  </Row>
-                ) : null}
-                {ct.steps?.length ? (
-                  <Section style={{ textAlign: "left", marginBottom: 16 }}>
-                    {ct.steps.map((s) => (
-                      <Row key={s.n} style={{ marginBottom: 12 }}>
-                        <Column style={{ width: 40, verticalAlign: "top" }}>
-                          <Text
-                            className="sk-brand-ink"
-                            style={{ ...mono, fontSize: 13, lineHeight: "24px", color: c.brandInk }}
-                          >
-                            {s.n.padStart(2, "0")}
-                          </Text>
-                        </Column>
-                        <Column style={{ verticalAlign: "top" }}>
-                          <Text
-                            className="sk-heading"
-                            style={{ ...flat, fontSize: 15, fontWeight: 600, color: c.heading }}
-                          >
-                            {s.title}
-                          </Text>
-                          <Text
-                            className="sk-muted"
-                            style={{ ...flat, fontSize: 14, lineHeight: "20px", color: c.muted }}
-                          >
-                            {s.text}
-                          </Text>
-                        </Column>
-                      </Row>
-                    ))}
-                  </Section>
-                ) : null}
-                {ct.code ? (
-                  <Section style={{ marginBottom: ct.button ? 16 : 0 }}>
-                    <Text className="sk-muted" style={{ ...mono, color: c.muted }}>
-                      {STRINGS[locale].yourCode}
+                        {ct.button.label}
+                      </Button>
                     </Text>
-                    <Text
-                      className="sk-heading"
-                      style={{
-                        marginTop: 8,
-                        marginBottom: 8,
-                        fontFamily: MONO,
-                        fontSize: 44,
-                        lineHeight: "52px",
-                        fontWeight: 600,
-                        letterSpacing: 2,
-                        fontVariantNumeric: "tabular-nums",
-                        color: c.heading,
-                      }}
-                    >
-                      {ct.codeGrouped ?? ct.code}
-                    </Text>
-                    {ct.expiry ? (
-                      <Text className="sk-muted" style={{ ...small, color: c.muted }}>
-                        {ct.expiry}
-                      </Text>
-                    ) : null}
-                  </Section>
-                ) : null}
-                {ct.button ? (
-                  <Button
-                    href={ct.button.url}
-                    className="sk-brand"
-                    style={{
-                      padding: "12px 28px",
-                      borderRadius: r,
-                      backgroundColor: c.brand,
-                      color: c.brandFg,
-                      fontSize: 15,
-                      lineHeight: "24px",
-                      fontWeight: 600,
-                      textDecoration: "none",
-                    }}
-                  >
-                    {ct.button.label}
-                  </Button>
-                ) : null}
+                  ) : null}
+                </Section>
               </Section>
             ) : null}
             {ct.button && ct.fallback ? (
@@ -219,24 +256,27 @@ export function Ticket({ theme, content: ct, locale }: ModelProps): ReactElement
             ) : null}
           </Section>
           {stub ? (
-            <>
+            <Section style={{ padding: "0 12px" }}>
               {/* The ticket's tear line; the side notches of the design need absolute positioning. */}
-              <Section style={{ padding: "0 20px" }}>
-                <div
-                  className="sk-line"
-                  style={{ height: 0, borderTop: `2px dashed ${c.line}`, fontSize: 0 }}
-                />
-              </Section>
-              <Section style={{ padding: "20px 36px 28px" }}>
+              <Section
+                className="sk-line"
+                tdClassName="sk-stub"
+                style={{ borderTop: `2px dashed ${c.line}`, padding: "20px 16px 28px" }}
+              >
                 {receipt.map((row) => (
-                  <Row key={row.label} style={{ marginBottom: 8 }}>
-                    <Column style={{ verticalAlign: "top" }}>
+                  <Row key={row.label}>
+                    <Column style={{ width: "36%", paddingBottom: 8, verticalAlign: "top" }}>
                       <Text className="sk-muted" style={{ ...mono, color: c.muted }}>
                         {row.label}
                       </Text>
                     </Column>
                     <Column
-                      style={{ verticalAlign: "top", textAlign: "right", wordBreak: "break-word" }}
+                      style={{
+                        paddingBottom: 8,
+                        verticalAlign: "top",
+                        textAlign: "right",
+                        wordBreak: "break-word",
+                      }}
                     >
                       <Text className="sk-heading" style={{ ...mono, color: c.heading }}>
                         {row.value}
@@ -247,13 +287,13 @@ export function Ticket({ theme, content: ct, locale }: ModelProps): ReactElement
                 {ct.note ? (
                   <Text
                     className="sk-muted"
-                    style={{ ...small, marginTop: receipt.length ? 16 : 0, color: c.muted }}
+                    style={{ ...small, marginTop: receipt.length ? 8 : 0, color: c.muted }}
                   >
                     {ct.note}
                   </Text>
                 ) : null}
               </Section>
-            </>
+            </Section>
           ) : null}
         </Section>
         <Section style={{ paddingTop: 20, textAlign: "center" }}>

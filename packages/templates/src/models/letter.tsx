@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
-import { Button, Column, Container, Heading, Hr, Row, Section, Text } from "react-email";
+import { Button, Column, Container, Heading, Row, Section, Text } from "react-email";
 import {
+  codeStyle,
   Fallback,
   footerLine,
   Logo,
@@ -27,7 +28,7 @@ export function Letter({ theme, content: ct, locale }: ModelProps): ReactElement
       background={c.paper}
       backgroundClass="sk-paper"
     >
-      <Container style={{ maxWidth: 520, padding: "48px 24px 40px" }}>
+      <Container tdClassName="sk-sheet" style={{ maxWidth: 520, padding: "48px 24px 40px" }}>
         <Section>
           <Logo theme={theme} color={c.heading} />
         </Section>
@@ -73,8 +74,8 @@ export function Letter({ theme, content: ct, locale }: ModelProps): ReactElement
         {ct.steps?.length ? (
           <Section style={gap}>
             {ct.steps.map((s) => (
-              <Row key={s.n} style={{ marginBottom: 12 }}>
-                <Column style={{ width: 28, verticalAlign: "top" }}>
+              <Row key={s.n}>
+                <Column style={{ width: 28, paddingBottom: 12, verticalAlign: "top" }}>
                   <Text
                     className="sk-brand-ink"
                     style={{ ...flat, fontFamily: MONO, fontSize: 13, color: c.brandInk }}
@@ -82,7 +83,7 @@ export function Letter({ theme, content: ct, locale }: ModelProps): ReactElement
                     {s.n}.
                   </Text>
                 </Column>
-                <Column style={{ verticalAlign: "top" }}>
+                <Column style={{ paddingBottom: 12, verticalAlign: "top" }}>
                   <Text
                     className="sk-heading"
                     style={{ ...flat, fontSize: 15, fontWeight: 600, color: c.heading }}
@@ -102,26 +103,28 @@ export function Letter({ theme, content: ct, locale }: ModelProps): ReactElement
         ) : null}
         {ct.code ? (
           <Section style={gap}>
-            <Text
-              className="sk-surface sk-heading sk-line"
-              style={{
-                display: "inline-block",
-                ...flat,
-                padding: "10px 16px",
-                border: `1px solid ${c.line}`,
-                borderRadius: r,
-                backgroundColor: c.surface,
-                fontFamily: MONO,
-                fontSize: 24,
-                lineHeight: "32px",
-                fontWeight: 600,
-                letterSpacing: 4,
-                fontVariantNumeric: "tabular-nums",
-                color: c.heading,
-              }}
-            >
-              {ct.code}
-            </Text>
+            <Row align={undefined} width={undefined}>
+              <Column
+                className="sk-surface sk-line"
+                style={{
+                  padding: "10px 16px",
+                  border: `1px solid ${c.line}`,
+                  borderRadius: r,
+                  backgroundColor: c.surface,
+                }}
+              >
+                <Text
+                  className="sk-heading"
+                  style={{
+                    ...flat,
+                    ...codeStyle(ct.code, { size: 24, spacing: 4, room: 238 }),
+                    color: c.heading,
+                  }}
+                >
+                  {ct.code}
+                </Text>
+              </Column>
+            </Row>
             {ct.expiry ? (
               <Text
                 className="sk-muted"
@@ -136,7 +139,7 @@ export function Letter({ theme, content: ct, locale }: ModelProps): ReactElement
           <Section style={gap}>
             <Button
               href={ct.button.url}
-              className="sk-brand"
+              className="sk-brand sk-button"
               style={{
                 padding: "10px 20px",
                 borderRadius: r,
@@ -193,20 +196,21 @@ export function Letter({ theme, content: ct, locale }: ModelProps): ReactElement
           </Section>
         ) : null}
         <Section style={gap}>
-          <Hr className="sk-line" style={{ ...flat, borderColor: c.line, borderTopWidth: 1 }} />
-          <Text
-            className="sk-muted"
-            style={{ ...flat, marginTop: 16, fontSize: 12, lineHeight: "18px", color: c.muted }}
-          >
-            {footerLine(theme)}
-          </Text>
-          <Text
-            className="sk-muted"
-            style={{ ...flat, marginTop: 4, fontSize: 12, lineHeight: "18px", color: c.muted }}
-          >
-            {ct.reason}
-          </Text>
-          <Unsubscribe content={ct} color={c.muted} />
+          <Section className="sk-line" style={{ borderTop: `1px solid ${c.line}`, paddingTop: 16 }}>
+            <Text
+              className="sk-muted"
+              style={{ ...flat, fontSize: 12, lineHeight: "18px", color: c.muted }}
+            >
+              {footerLine(theme)}
+            </Text>
+            <Text
+              className="sk-muted"
+              style={{ ...flat, marginTop: 4, fontSize: 12, lineHeight: "18px", color: c.muted }}
+            >
+              {ct.reason}
+            </Text>
+            <Unsubscribe content={ct} color={c.muted} />
+          </Section>
         </Section>
       </Container>
     </Shell>

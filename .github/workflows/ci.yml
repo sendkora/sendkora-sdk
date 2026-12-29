@@ -46,6 +46,20 @@ jobs:
       - run: node dist/bin.js preview
         working-directory: packages/cli
 
+  phones:
+    name: test on phone screens
+    runs-on: ubuntu-latest
+    env:
+      SENDKORA_TEST_PHONES: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps --only-shell chromium
+      - run: bun test packages/templates/test/phones.test.ts
+
   mysql:
     name: test with ${{ matrix.image }}
     strategy:

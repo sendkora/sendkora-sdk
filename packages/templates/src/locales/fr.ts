@@ -7,7 +7,7 @@ const days = (n: number) => plural(n, "jour", "jours");
 export const fr: Strings = {
   fallback: "Le bouton ne marche pas ? Copiez ce lien dans votre navigateur :",
   unsubscribe: "Se désinscrire",
-  requestedAt: "Demandé le",
+  requestedAt: "Demandé\u00a0le",
   device: "Appareil",
   location: "Lieu",
   time: "Heure",

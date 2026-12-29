@@ -1,11 +1,15 @@
 # Changelog
 
-## 0.4.2: ZeptoMail's webhooks, and a better HTML check score (2026-12-29)
+## 0.4.2: Resend, phones and Outlook (2026-12-29)
 
 `@sendkora/core`, `@sendkora/templates` and `@sendkora/cli` move to 0.4.2.
 
 ### @sendkora/core
 
+- New provider: `resend({ apiKey, webhookSecret? })`, from `@sendkora/core/resend`, with its signed
+  webhooks and its domains. An app on Resend can move to Sendkora with the same account and domain, then
+  put another provider behind it ([guide](docs/migration/resend.md)). Built from its documentation and
+  checked with simulated answers, not with a real account.
 - ZeptoMail webhooks signed with the Agent's Authentication Key are accepted
   ([#7](https://github.com/sendkora/sendkora-sdk/issues/7)). Their signature arrives URL-encoded: every
   one was refused with a 401, and its bounces and complaints were lost.
@@ -18,18 +22,32 @@
 
 ### @sendkora/templates
 
-- The example emails score 92.0 to 96.4% in Mailpit's HTML check, instead of 86.5 to 93.9%
-  ([#8](https://github.com/sendkora/sendkora-sdk/issues/8)), and look the same: each paragraph carried
-  its margins twice. The README has the table; the CI refuses a model that drops below its minimum.
-- In `card`, `ticket` and `console`, a long address in a row wraps instead of making the page wider
-  than a phone. In `editorial`, the written-out link wraps in Gmail and Outlook too.
+Needs `react-email` 6.9.5 or later.
+
+- **Phones.** A code always stays on one line: a long one gets smaller. The text beside the logo goes
+  under it instead of being squeezed, a button takes the whole width, and nothing is wider than a
+  320 px screen, even in the apps that ignore phone rules. The CI checks it in a browser.
+- **Outlook for Windows.** The logo no longer shows twice, the text has your font instead of Times New
+  Roman, and what was centred, spaced or drawn (the lines, the panel of `ticket`, the initials of a
+  team) is again.
+- In `ticket`, a code still shows in groups of three but is copied without a space.
+- The example emails score 93.8 to 96.7% in Mailpit's HTML check, instead of 86.5 to 93.9%
+  ([#8](https://github.com/sendkora/sendkora-sdk/issues/8)). The README has the table; the CI refuses a
+  model that drops below its minimum.
 - `Fallback` without `align` follows the text around it. It was always on the left.
-- A model you copied keeps its own styles: copy it again (`sendkora add <id> --force`), or replace
-  `margin: 0` by `marginTop: 0, marginBottom: 0` on each `Text`.
+- The logo, and any picture every email shares, is a PNG your app serves: attached, even inline, it
+  travels in every email, mail apps list it as a file, and a route skips the providers that cannot
+  send inline images. `defineTheme()` accepts `http://localhost` for `logo.src` and `logo.srcDark`, so
+  the logo shows in Mailpit while developing; everything else still needs https.
+- `codeStyle(code, { size, spacing, room })` is exported, for the code of a model of your own.
+- **A model you copied keeps its own styles.** To get all this, copy it again
+  (`sendkora add <id> --force`) and make your changes once more.
 
 ### @sendkora/cli
 
 - `sendkora preview` prints the HTML check score of each email, and what costs the most.
+- `sendkora doctor` opens the logo's address: it warns when it does not answer or is local, and
+  refuses an SVG or a page that is not an image.
 
 ## 0.4.1 (2026-12-22)
 

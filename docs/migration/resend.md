@@ -1,8 +1,8 @@
 # Moving from Resend
 
 Sendkora's `send()` takes Resend's fields and returns Resend's `{ data, error }`, so most calls
-change by their first line only. What changes is where email goes: your own provider accounts,
-with failover between them, instead of Resend's.
+change by their first line only. Resend can stay your provider, with another one behind it when it
+refuses or goes down, or leave.
 
 ## 1. Replace the client
 
@@ -13,14 +13,30 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 
 // After
 import { createSendkora } from "@sendkora/core";
-import { ses } from "@sendkora/core/ses";
-import { smtp } from "@sendkora/core/smtp";
+import { resend } from "@sendkora/core/resend";
 
 export const mail = createSendkora({
-  providers: [ses({ region: "eu-west-1", accessKeyId, secretAccessKey }), smtp({ url: process.env.SMTP_URL! })],
-  routes: { transactional: { providers: ["ses", "smtp"] } },
+  providers: [
+    resend({
+      apiKey: process.env.RESEND_API_KEY!,
+      webhookSecret: process.env.RESEND_WEBHOOK_SECRET,
+    }),
+  ],
+  routes: { transactional: { providers: ["resend"] } },
 });
 ```
+
+Same account, same domain, same key: your recipients see no change. Add a second provider once this
+works, and change their order when you want to:
+
+```ts
+import { ses } from "@sendkora/core/ses";
+
+providers: [resend({ … }), ses({ region: "eu-west-1", accessKeyId, secretAccessKey })],
+routes: { transactional: { providers: ["resend", "ses"] } },
+```
+
+Over Resend's daily or monthly quota, a route goes on to the next provider.
 
 ## 2. Replace the calls
 
@@ -49,9 +65,9 @@ const { data, error } = await mail.send({ ...payload, idempotencyKey: "order-1" 
 
 ## 3. Replace the webhooks
 
-Resend posts Svix-signed events to one address. With Sendkora, each provider posts to
-`/webhooks/<provider>` and `mail.webhooks.handle(request)` checks its own signature (core README,
-"Webhooks").
+With Sendkora, each provider posts to `/webhooks/<provider>` and `mail.webhooks.handle(request)`
+checks its own signature (core README, "Webhooks"). For Resend, change the address of your webhook to
+`/webhooks/resend` and give its signing secret (`whsec_…`) as `webhookSecret`.
 
 | Resend event             | Sendkora event              |
 | ------------------------ | --------------------------- |
@@ -59,6 +75,7 @@ Resend posts Svix-signed events to one address. With Sendkora, each provider pos
 | `email.delivered`        | `delivered`                 |
 | `email.delivery_delayed` | `delayed`                   |
 | `email.bounced`          | `bounced` or `soft_bounced` |
+| `email.suppressed`       | `bounced`                   |
 | `email.complained`       | `complained`                |
 | `email.failed`           | `failed`                    |
 | `email.opened`           | `opened`                    |
@@ -69,6 +86,7 @@ Sendkora suppresses bounced and complaining addresses itself when you pass a sto
 
 ## 4. Move the domains
 
-Run `mail.domains.add("acme.com")` once: it declares the domain at each provider of your routes and
-returns the DNS records to publish. Keep Resend's records until the new ones verify
+Resend's domain stays as it is. For the other providers, run `mail.domains.add("acme.com")` once: it
+declares the domain at each provider of your routes, finds it where it exists, and returns the DNS
+records to publish. If you leave Resend, keep its records until the new ones verify
 (`mail.domains.verify(setup)`), then remove them.

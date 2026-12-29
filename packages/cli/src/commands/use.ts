@@ -56,6 +56,8 @@ export function use(id: string | undefined, io: Io): number {
     io.out(
       `Could not read ${name}${name === "--primary" ? `: kept ${theme.brand}` : ""}. Set it by hand if needed.`,
     );
-  io.out(`Check the name "${theme.name}" and add your logo (an https PNG) in the theme.`);
+  io.out(
+    `Check the name "${theme.name}" and add your logo (the address of a PNG your app serves) in the theme.`,
+  );
   return 0;
 }

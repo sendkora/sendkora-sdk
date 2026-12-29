@@ -36,6 +36,12 @@ function mailpit(up = true) {
   const fake = (async (input: string | URL | Request, init?: RequestInit) => {
     if (!up) throw new TypeError("fetch failed");
     const url = String(input);
+    if (url.includes("logo"))
+      return url.includes("missing")
+        ? new Response("", { status: 404 })
+        : new Response("", {
+            headers: { "content-type": url.endsWith("svg") ? "image/svg+xml" : "image/png" },
+          });
     if (url.endsWith("/api/v1/send")) sent.push({ url, body: JSON.parse(String(init?.body)) });
     if (url.endsWith("/api/v1/message/latest/html-check"))
       return Response.json({
@@ -179,5 +185,18 @@ describe("sendkora doctor", () => {
     expect(out).toMatch(/! Theme/);
     expect(out).toMatch(/✗ Logo/);
     expect(out).toMatch(/! Mailpit/);
+  });
+
+  test("the logo is an address that answers with a picture, never an attachment", async () => {
+    const check = async (src: string) => {
+      const theme = `{ name: "Nuvia", brand: "#1D4ED8", logo: { src: "${src}", width: 200, height: 40 } }`;
+      const { code, out } = await cli(["doctor"], app(config("card", theme)), mailpit().fetch);
+      return `${code} ${out.split("\n").find((shown) => shown.includes("Logo"))}`;
+    };
+    expect(await check("https://nuvia.example/logo.png")).toMatch(/^0 ✓/);
+    expect(await check("http://localhost:3000/logo.png")).toMatch(/^0 ! .*production/);
+    expect(await check("https://nuvia.example/missing-logo.png")).toMatch(/^0 ! .*public folder/);
+    expect(await check("https://nuvia.example/logo.svg")).toMatch(/^1 ✗ .*PNG only/);
+    expect(await check("cid:logo")).toMatch(/^1 ✗ .*never attach/);
   });
 });

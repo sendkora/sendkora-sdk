@@ -7,7 +7,10 @@ export const SYSTEM_FONTS =
 const NIGHT: Hex = "#0B0B0C";
 
 export interface ThemeLogo {
-  /** Absolute https URL of a PNG, ideally twice the displayed size. */
+  /**
+   * Address of a PNG your app serves, ideally twice the displayed size: https, or
+   * `http://localhost` while developing. Never attach the logo to the email.
+   */
   src: string;
   /** Version for dark backgrounds. */
   srcDark?: string;
@@ -80,14 +83,25 @@ function checkUrl(field: string, url: string | undefined): void {
     fail(`Theme ${field} must be an absolute https URL: emails cannot load relative paths.`);
 }
 
+/** An address only this computer can open: fine for Mailpit, useless in a real mailbox. */
+export const isLocalUrl = (url: string): boolean =>
+  /^http:\/\/(localhost|127\.0\.0\.1|\[::1\]|[\w-]+\.localhost)(:\d+)?\//i.test(url);
+
+function checkLogoUrl(field: string, url: string | undefined): void {
+  if (url !== undefined && !isLocalUrl(url) && !/^https:\/\/[^\s]+$/i.test(url))
+    fail(
+      `Theme ${field} must be an absolute https URL (http://localhost while developing): serve the PNG from your app, never attach it.`,
+    );
+}
+
 /** Validates a theme and fills every missing value from the brand colour. */
 export function defineTheme(input: ThemeInput): Theme {
   if (!input?.name?.trim()) fail("Theme name is required.");
   const brand = color("brand", input.brand ?? "");
   const brandOnDark = input.brandOnDark ? color("brandOnDark", input.brandOnDark) : onDark(brand);
   const accent = input.accent ? color("accent", input.accent) : brand;
-  checkUrl("logo.src", input.logo?.src);
-  checkUrl("logo.srcDark", input.logo?.srcDark);
+  checkLogoUrl("logo.src", input.logo?.src);
+  checkLogoUrl("logo.srcDark", input.logo?.srcDark);
   if (input.fontUrl !== undefined) checkUrl("fontUrl", input.fontUrl);
   const body = withFallback(input.fontBody);
   return {

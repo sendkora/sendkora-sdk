@@ -1,6 +1,6 @@
 ---
 name: sendkora
-description: Add or replace email sending in a TypeScript server app with Sendkora (@sendkora/* packages), give the app's emails a designed layout in its own colours, or move an app from Resend, Nodemailer or a provider SDK to it. Use when the user asks to send transactional or marketing email, set up ZeptoMail, Amazon SES, Emailit, Brevo, Mailgun or SMTP, add email failover, pick or customise an email template, replace the emails of Better Auth (verification code, magic link, password reset, invitation), handle bounce and complaint webhooks, add an unsubscribe link or notification preferences, see sent emails in Mailpit, queue, retry or schedule emails, or keep an email log and delivery stats.
+description: Add or replace email sending in a TypeScript server app with Sendkora (@sendkora/* packages), give the app's emails a designed layout in its own colours, or move an app from Resend, Nodemailer or a provider SDK to it. Use when the user asks to send transactional or marketing email, set up ZeptoMail, Amazon SES, Emailit, Brevo, Mailgun, Resend or SMTP, add email failover, pick or customise an email template, replace the emails of Better Auth (verification code, magic link, password reset, invitation), handle bounce and complaint webhooks, add an unsubscribe link or notification preferences, see sent emails in Mailpit, queue, retry or schedule emails, or keep an email log and delivery stats.
 ---
 
 # Sendkora
@@ -20,7 +20,8 @@ Before writing any code, read the full guide and follow it step by step:
    a worker, a job queue or scheduled emails, add a `queue` (guide, step 3) and start its worker.
 4. For the ready layouts: `bunx @sendkora/cli templates --json`, then `bunx @sendkora/cli use <id>` with the
    model the owner chose (show them https://sendkora.github.io/sendkora-sdk/ if they have not).
-   Check the theme it read from the CSS, add the logo as an https PNG, then
+   Check the theme it read from the CSS, add the logo as the address of a PNG the app serves
+   (`${APP_URL}/email/logo.png`; `http://localhost` works while developing), then
    `createEmails(config)`. `bunx @sendkora/cli add <id>` copies a model into the app to change it.
 5. Replace each send with `mail.send()`: check `error` instead of catching; keep idempotency keys
    on sends a retry could repeat.
@@ -43,12 +44,15 @@ Before writing any code, read the full guide and follow it step by step:
 ## Moving from Resend
 
 Follow [docs/migration/resend.md](https://github.com/sendkora/sendkora-sdk/blob/main/docs/migration/resend.md):
-the fields are the same, `idempotencyKey` moves into the payload, attachments by URL need app code
-and `scheduledAt` needs a `queue`.
+keep Resend as the first provider while the code changes, then add a second one behind it. The fields
+are the same, `idempotencyKey` moves into the payload, attachments by URL need app code and
+`scheduledAt` needs a `queue`.
 
 ## Never
 
 - Send real email from development or tests.
+- Attach the logo, or any picture every email shares, not even inline (`contentId`): give its
+  address.
 - Log a key or put it in an error.
 - Import `@sendkora/core` from code that reaches the browser.
 - Pick a model for the owner, or ship an app's email with the Sendkora brand.
